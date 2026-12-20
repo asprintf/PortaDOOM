@@ -46,6 +46,16 @@ int main(int argc, char** argv)
 #endif
 
     doom_os_init();
+    for (i = 1; i < argc; ++i)
+    {
+        if (strcmp(argv[i], "-static-heap") == 0)
+        {
+            static unsigned char static_heap[16 * 1024 * 1024];
+            doom_set_heap(static_heap, (int)sizeof(static_heap));
+            printf("Using static heap (%d bytes)\n", (int)sizeof(static_heap));
+            break;
+        }
+    }
     doom_set_exit(doom_exit_override);
     doom_init(argc, argv, 0);
     printf("Doom initialized\n");

@@ -178,6 +178,7 @@ void doom_set_default_string(const char* name, const char* value);
 /* set callbacks */
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
+void doom_set_heap(void* buf, int size);
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
                       doom_read_fn read_fn,

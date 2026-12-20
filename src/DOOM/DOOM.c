@@ -701,6 +701,119 @@ void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn)
 }
 
 
+#define DOOM_HEAP_ALIGN 16
+#define DOOM_HEAP_ALIGN_UP(x) (((x) + DOOM_HEAP_ALIGN - 1) & ~(DOOM_HEAP_ALIGN - 1))
+
+typedef struct doom_heap_blk_s
+{
+    int size;
+    int free;
+    struct doom_heap_blk_s* next;
+    struct doom_heap_blk_s* prev;
+} doom_heap_blk_t;
+
+#define DOOM_HEAP_HDR_SIZE DOOM_HEAP_ALIGN_UP((int)sizeof(doom_heap_blk_t))
+
+static doom_heap_blk_t* doom_heap_head = 0;
+
+static void* doom_heap_malloc(int size)
+{
+    doom_heap_blk_t* blk;
+    int need;
+
+    if (!doom_heap_head) return 0;
+    if (size <= 0) size = 1;
+    if (size > 0x7fffffff - DOOM_HEAP_HDR_SIZE - DOOM_HEAP_ALIGN) return 0;
+
+    need = DOOM_HEAP_HDR_SIZE + DOOM_HEAP_ALIGN_UP(size);
+
+    for (blk = doom_heap_head; blk != 0; blk = blk->next)
+    {
+        if (blk->free && blk->size >= need)
+        {
+            if (blk->size - need >= DOOM_HEAP_HDR_SIZE + DOOM_HEAP_ALIGN)
+            {
+                doom_heap_blk_t* rem = (doom_heap_blk_t*)((char*)blk + need);
+                rem->size = blk->size - need;
+                rem->free = 1;
+                rem->prev = blk;
+                rem->next = blk->next;
+                if (blk->next) blk->next->prev = rem;
+                blk->next = rem;
+                blk->size = need;
+            }
+            blk->free = 0;
+            return (void*)((char*)blk + DOOM_HEAP_HDR_SIZE);
+        }
+    }
+
+    return 0;
+}
+
+static void doom_heap_free(void* ptr)
+{
+    doom_heap_blk_t* blk;
+
+    if (!ptr) return;
+
+    blk = (doom_heap_blk_t*)((char*)ptr - DOOM_HEAP_HDR_SIZE);
+    blk->free = 1;
+
+    if (blk->next && blk->next->free)
+    {
+        doom_heap_blk_t* nxt = blk->next;
+        blk->size += nxt->size;
+        blk->next = nxt->next;
+        if (nxt->next) nxt->next->prev = blk;
+    }
+
+    if (blk->prev && blk->prev->free)
+    {
+        doom_heap_blk_t* prv = blk->prev;
+        prv->size += blk->size;
+        prv->next = blk->next;
+        if (blk->next) blk->next->prev = prv;
+    }
+}
+
+void doom_set_heap(void* buf, int size)
+{
+    size_t raw;
+    size_t aligned;
+    int adj;
+    int usable;
+
+    if (!buf || size <= DOOM_HEAP_HDR_SIZE)
+    {
+        doom_heap_head = 0;
+        return;
+    }
+
+    raw = (size_t)buf;
+    aligned = (raw + (size_t)(DOOM_HEAP_ALIGN - 1)) & ~(size_t)(DOOM_HEAP_ALIGN - 1);
+    adj = (int)(aligned - raw);
+    if (size - adj <= DOOM_HEAP_HDR_SIZE)
+    {
+        doom_heap_head = 0;
+        return;
+    }
+
+    usable = (size - adj) & ~(DOOM_HEAP_ALIGN - 1);
+    if (usable <= DOOM_HEAP_HDR_SIZE)
+    {
+        doom_heap_head = 0;
+        return;
+    }
+
+    doom_heap_head = (doom_heap_blk_t*)aligned;
+    doom_heap_head->size = usable;
+    doom_heap_head->free = 1;
+    doom_heap_head->next = 0;
+    doom_heap_head->prev = 0;
+    doom_set_malloc(doom_heap_malloc, doom_heap_free);
+}
+
+
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
                       doom_read_fn read_fn,

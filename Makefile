@@ -102,7 +102,9 @@ pd_tests_single: examples/Tests/tests.c PureDOOM.h
 
 test: pd_tests pd_tests_single
 	./pd_tests
+	./pd_tests -static-heap
 	./pd_tests_single
+	./pd_tests_single -static-heap
 
 clean:
 	$(RM) $(DOOM_OBJS) $(OS_OBJS) examples/Tests/tests.o libdoom.a pd_tests pd_tests_single
