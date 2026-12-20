@@ -10584,7 +10584,7 @@ void D_DoomMain(void)
     {
         /* These are the lumps that will be checked in IWAD, */
         /* if any one is not present, execution will be aborted. */
-        char name[23][8] =
+        char name[23][9] =
         {
             "e2m1","e2m2","e2m3","e2m4","e2m5","e2m6","e2m7","e2m8","e2m9",
             "e3m1","e3m3","e3m3","e3m4","e3m5","e3m6","e3m7","e3m8","e3m9",
@@ -23828,7 +23828,7 @@ void M_LoadDefaults(void)
                 i = 0;
                 if (!eof && c != '\n')
                 {
-                    for (; i < 260;)
+                    for (; i < (int)sizeof(strparm) - 1;)
                     {
                         strparm[i++] = c;
                         if (doom_read(f, &c, 1) != 1)
@@ -32594,6 +32594,7 @@ void P_UnArchiveThinkers(void)
                 save_p += sizeof(*mobj);
                 mobj->state = &states[(size_t)mobj->state];
                 mobj->target = 0;
+                mobj->tracer = 0;
                 if (mobj->player)
                 {
                     mobj->player = &players[(size_t)mobj->player - 1];
@@ -45906,6 +45907,7 @@ void W_AddFile(char* filename)
         void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
         doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
         previous_realloc_size = numlumps * sizeof(lumpinfo_t);
+        doom_free(lumpinfo);
         lumpinfo = new_lumpinfo;
     }
 
