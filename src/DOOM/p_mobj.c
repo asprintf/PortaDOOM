@@ -746,13 +746,9 @@ void P_SpawnMapThing(mapthing_t* mthing)
         /*        mthing->x, mthing->y); */
         
         
-        doom_strcpy(error_buf, "Error: P_SpawnMapThing: Unknown type ");
-        doom_concat(error_buf, doom_itoa(mthing->type, 10));
-        doom_concat(error_buf, " at (");
-        doom_concat(error_buf, doom_itoa(mthing->x, 10));
-        doom_concat(error_buf, ", ");
-        doom_concat(error_buf, doom_itoa(mthing->y, 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: P_SpawnMapThing: Unknown type %i at (%i, %i)",
+                      mthing->type, mthing->x, mthing->y);
         I_Error(error_buf);
     }
 

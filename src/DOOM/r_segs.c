@@ -368,10 +368,8 @@ void R_StoreWallRange(int start, int stop)
     {
         /*I_Error("Error: Bad R_RenderWallRange: %i to %i", start, stop); */
         
-        doom_strcpy(error_buf, "Error: Bad R_RenderWallRange: ");
-        doom_concat(error_buf, doom_itoa(start, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(stop, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Bad R_RenderWallRange: %i to %i", start, stop);
         I_Error(error_buf);
     }
 #endif

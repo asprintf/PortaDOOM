@@ -258,10 +258,8 @@ int M_ReadFile(char const* name, byte** buffer)
     handle = doom_open(name, "rb");
     if (handle == 0)
     {
-        /*I_Error("Error: Couldn't read file %s", name); */
-        
-        doom_strcpy(error_buf, "Error: Couldn't read file ");
-        doom_concat(error_buf, name);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Couldn't read file %s", name);
         I_Error(error_buf);
     }
     doom_seek(handle, 0, DOOM_SEEK_END);
@@ -273,10 +271,8 @@ int M_ReadFile(char const* name, byte** buffer)
 
     if (count < length)
     {
-        /*I_Error("Error: Couldn't read file %s", name); */
-        
-        doom_strcpy(error_buf, "Error: Couldn't read file ");
-        doom_concat(error_buf, name);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Couldn't read file %s", name);
         I_Error(error_buf);
     }
 
@@ -304,20 +300,12 @@ void M_SaveDefaults(void)
             && defaults[i].defaultvalue < 0xfff)
         {
             v = *defaults[i].location;
-            /*fprintf(f, "%s\t\t%i\n", defaults[i].name, v); */
-            doom_fprint(f, defaults[i].name);
-            doom_fprint(f, "\t\t");
-            doom_fprint(f, doom_itoa(v, 10));
-            doom_fprint(f, "\n");
+            doom_fprintf(f, "%s\t\t%i\n", defaults[i].name, v);
         }
         else
         {
-            /*fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name, */
-            /*        *(char**)(defaults[i].text_location)); */
-            doom_fprint(f, defaults[i].name);
-            doom_fprint(f, "\t\t\"");
-            doom_fprint(f, *(char**)(defaults[i].text_location));
-            doom_fprint(f, "\"\n");
+            doom_fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name,
+                         *(char**)(defaults[i].text_location));
         }
     }
 
@@ -354,10 +342,7 @@ void M_LoadDefaults(void)
     if (i && i < myargc - 1)
     {
         defaultfile = myargv[i + 1];
-        /*doom_print("        default file: %s\n", defaultfile); */
-        doom_print("        default file: ");
-        doom_print(defaultfile);
-        doom_print("\n");
+        doom_printf("        default file: %s\n", defaultfile);
     }
     else
         defaultfile = basedefault;

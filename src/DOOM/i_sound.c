@@ -183,8 +183,7 @@ void* getsfx(char* sfxname, int* len)
     /* Get the sound data from the WAD, allocate lump */
     /*  in zone memory. */
     /*doom_sprintf(name, "ds%s", sfxname); */
-    doom_strcpy(name, "ds");
-    doom_concat(name, sfxname);
+    doom_snprintf(name, (int)sizeof(name), "ds%s", sfxname);
 
     /* Now, there is a severe problem with the */
     /*  sound handling, in it is not (yet/anymore) */
@@ -383,11 +382,7 @@ void I_SetChannels()
 #if 0
     for (i = -128; i < 128; i++)
     {
-        doom_print("steptablemid[");
-        doom_print(doom_itoa(i, 10));
-        doom_print("] = ");
-        doom_print(doom_itoa((int)(pow(2.0, (i / 64.0)) * 65536.0), 10));
-        doom_print(";\n");
+        doom_printf("steptablemid[%i] = %i;\n", i, (int)(pow(2.0, (i / 64.0)) * 65536.0));
         /*steptablemid[i] = (int)(pow(2.0, (i / 64.0)) * 65536.0); */
     }
 #endif
@@ -691,8 +686,7 @@ int I_GetSfxLumpNum(sfxinfo_t* sfx)
 {
     char namebuf[9];
     /*doom_sprintf(namebuf, "ds%s", sfx->name); */
-    doom_strcpy(namebuf, "ds");
-    doom_concat(namebuf, sfx->name);
+    doom_snprintf(namebuf, (int)sizeof(namebuf), "ds%s", sfx->name);
     return W_GetNumForName(namebuf);
 }
 

@@ -682,8 +682,7 @@ void G_Ticker(void)
                 static char turbomessage[80];
                 extern char* player_names[4];
                 /*doom_sprintf(turbomessage, "%s is turbo!", player_names[i]); */
-                doom_strcpy(turbomessage, player_names[i]);
-                doom_concat(turbomessage, " is turbo!");
+                doom_snprintf(turbomessage, (int)sizeof(turbomessage), "%s is turbo!", player_names[i]);
                 players[consoleplayer].message = turbomessage;
             }
 
@@ -695,11 +694,9 @@ void G_Ticker(void)
                     /*I_Error("Error: consistency failure (%i should be %i)", */
                     /*        cmd->consistancy, consistancy[i][buf]); */
                     
-                    doom_strcpy(error_buf, "Error: consistency failure (");
-                    doom_concat(error_buf, doom_itoa(cmd->consistancy, 10));
-                    doom_concat(error_buf, " should be ");
-                    doom_concat(error_buf, doom_itoa(consistancy[i][buf], 10));
-                    doom_concat(error_buf, ")");
+                    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                  "Error: consistency failure (%i should be %i)",
+                                  cmd->consistancy, consistancy[i][buf]);
                     I_Error(error_buf);
                 }
                 if (players[i].mo)
@@ -913,9 +910,8 @@ void G_DeathMatchSpawnPlayer(int playernum)
     {
         /*I_Error("Error: Only %i deathmatch spots, 4 required", selections); */
         
-        doom_strcpy(error_buf, "Error: Only ");
-        doom_concat(error_buf, doom_itoa(selections, 10));
-        doom_concat(error_buf, " deathmatch spots, 4 required");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Only %i deathmatch spots, 4 required", selections);
         I_Error(error_buf);
     }
 
@@ -1198,8 +1194,7 @@ void G_DoLoadGame(void)
     /* skip the description field  */
     doom_memset(vcheck, 0, sizeof(vcheck));
     /*doom_sprintf(vcheck, "version %i", VERSION); */
-    doom_strcpy(vcheck, "version ");
-    doom_concat(vcheck, doom_itoa(VERSION, 10));
+    doom_snprintf(vcheck, (int)sizeof(vcheck), "version %i", VERSION);
     if (doom_strcmp((const char*)save_p, (const char*)vcheck))
         return;                                /* bad version  */
     save_p += VERSIONSIZE;
@@ -1266,9 +1261,7 @@ void G_DoSaveGame(void)
 #endif
     {
         /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", savegameslot); */
-        doom_strcpy(name, SAVEGAMENAME);
-        doom_concat(name, doom_itoa(savegameslot, 10));
-        doom_concat(name, ".dsg");
+        doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", savegameslot);
     }
     description = savedescription;
 
@@ -1278,8 +1271,7 @@ void G_DoSaveGame(void)
     save_p += SAVESTRINGSIZE;
     doom_memset(name2, 0, sizeof(name2));
     /*doom_sprintf(name2, "version %i", VERSION); */
-    doom_strcpy(name2, "version ");
-    doom_concat(name2, doom_itoa(VERSION, 10));
+    doom_snprintf(name2, (int)sizeof(name2), "version %i", VERSION);
     doom_memcpy(save_p, name2, VERSIONSIZE);
     save_p += VERSIONSIZE;
 
@@ -1508,8 +1500,7 @@ void G_RecordDemo(char* name)
     int maxsize;
 
     usergame = false;
-    doom_strcpy(demoname, name);
-    doom_concat(demoname, ".lmp");
+    doom_snprintf(demoname, (int)sizeof(demoname), "%s.lmp", name);
     maxsize = 0x20000;
     i = M_CheckParm("-maxdemo");
     if (i && i < myargc - 1)
@@ -1566,11 +1557,8 @@ void G_DoPlayDemo(void)
         demo_version != 109) /* Demos seem to run fine with version 109 */
     {
         /*doom_print("Demo is from a different game version! Demo Verson = %i, this version = %i\n", (int)demo_version, VERSION); */
-        doom_print("Demo is from a different game version! Demo Verson = ");
-        doom_print(doom_itoa((int)demo_version, 10));
-        doom_print(", this version = ");
-        doom_print(doom_itoa(VERSION, 10));
-        doom_print("\n");
+        doom_printf("Demo is from a different game version! Demo Verson = %d, this version = %d\n",
+                    (int)demo_version, VERSION);
         gameaction = ga_nothing;
         return;
     }
@@ -1636,11 +1624,9 @@ doom_boolean G_CheckDemoStatus(void)
         /*I_Error("Error: timed %i gametics in %i realtics", gametic */
         /*        , endtime - starttime); */
         
-        doom_strcpy(error_buf, "Error: timed ");
-        doom_concat(error_buf, doom_itoa(gametic, 10));
-        doom_concat(error_buf, " gametics in ");
-        doom_concat(error_buf, doom_itoa(endtime - starttime, 10));
-        doom_concat(error_buf, " realtics");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: timed %i gametics in %i realtics",
+                      gametic, endtime - starttime);
         I_Error(error_buf);
     }
 
@@ -1671,9 +1657,8 @@ doom_boolean G_CheckDemoStatus(void)
         demorecording = false;
         /*I_Error("Error: Demo %s recorded", demoname); */
         
-        doom_strcpy(error_buf, "Error: Demo ");
-        doom_concat(error_buf, demoname);
-        doom_concat(error_buf, " recorded");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Demo %s recorded", demoname);
         I_Error(error_buf);
     }
 

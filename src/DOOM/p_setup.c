@@ -597,17 +597,9 @@ void P_SetupLevel(int episode, int map, int playermask, skill_t skill)
     if (gamemode == commercial)
     {
         if (map < 10)
-        {
-            /*doom_sprintf(lumpname, "map0%i", map); */
-            doom_strcpy(lumpname, "map0");
-            doom_concat(lumpname, doom_itoa(map, 10));
-        }
+            doom_snprintf(lumpname, (int)sizeof(lumpname), "map0%i", map);
         else
-        {
-            /*doom_sprintf(lumpname, "map%i", map); */
-            doom_strcpy(lumpname, "map");
-            doom_concat(lumpname, doom_itoa(map, 10));
-        }
+            doom_snprintf(lumpname, (int)sizeof(lumpname), "map%i", map);
     }
     else
     {

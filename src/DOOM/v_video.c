@@ -204,11 +204,7 @@ void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch at ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch at %i,%i exceeds LFB\n", x, y);
         /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;
@@ -271,11 +267,7 @@ void V_DrawPatchFlipped(int x, int y, int scrn, patch_t* patch)
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch origin %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch origin ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch origin %i,%i exceeds LFB\n", x, y);
         I_Error("Error: Bad V_DrawPatch in V_DrawPatchFlipped");
     }
 #endif 
@@ -331,11 +323,7 @@ void V_DrawPatchRectDirect(int x, int y, int scrn, patch_t* patch, int src_x, in
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch at ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch at %i,%i exceeds LFB\n", x, y);
         /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;

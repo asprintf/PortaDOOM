@@ -817,9 +817,7 @@ void M_ReadSaveStrings(void)
 #endif
         {
             /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", i); */
-            doom_strcpy(name, SAVEGAMENAME);
-            doom_concat(name, doom_itoa(i, 10));
-            doom_concat(name, ".dsg");
+            doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", i);
         }
 
         handle = doom_open(name, "r");
@@ -885,9 +883,7 @@ void M_LoadSelect(int choice)
 #endif
     {
         /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", choice); */
-        doom_strcpy(name, SAVEGAMENAME);
-        doom_concat(name, doom_itoa(choice, 10));
-        doom_concat(name, ".dsg");
+        doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", choice);
     }
     G_LoadGame(name);
     M_ClearMenus();
@@ -1013,10 +1009,7 @@ void M_QuickSave(void)
         quickSaveSlot = -2;        /* means to pick a slot now */
         return;
     }
-    /*doom_sprintf(tempstring, QSPROMPT, savegamestrings[quickSaveSlot]); */
-    doom_strcpy(tempstring, QSPROMPT_1);
-    doom_concat(tempstring, savegamestrings[quickSaveSlot]);
-    doom_strcpy(tempstring, QSPROMPT_2);
+    doom_snprintf(tempstring, (int)sizeof(tempstring), QSPROMPT, savegamestrings[quickSaveSlot]);
     M_StartMessage(tempstring, M_QuickSaveResponse, true);
 }
 
@@ -1047,10 +1040,7 @@ void M_QuickLoad(void)
         M_StartMessage(QSAVESPOT, 0, false);
         return;
     }
-    /*doom_sprintf(tempstring, QLPROMPT, savegamestrings[quickSaveSlot]); */
-    doom_strcpy(tempstring, QLPROMPT_1);
-    doom_concat(tempstring, savegamestrings[quickSaveSlot]);
-    doom_strcpy(tempstring, QLPROMPT_2);
+    doom_snprintf(tempstring, (int)sizeof(tempstring), QLPROMPT, savegamestrings[quickSaveSlot]);
     M_StartMessage(tempstring, M_QuickLoadResponse, true);
 }
 
@@ -1445,15 +1435,11 @@ void M_QuitDOOM(int choice)
     /*  or one at random, between 1 and maximum number. */
     if (language != english)
     {
-        /*doom_sprintf(endstring, "%s\n\n"DOSY, endmsg[0]); */
-        doom_strcpy(endstring, endmsg[0]);
-        doom_concat(endstring, "\n\n" DOSY);
+        doom_snprintf(endstring, (int)sizeof(endstring), "%s\n\n" DOSY, endmsg[0]);
     }
     else
     {
-        /*doom_sprintf(endstring, "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]); */
-        doom_strcpy(endstring, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
-        doom_concat(endstring, "\n\n" DOSY);
+        doom_snprintf(endstring, (int)sizeof(endstring), "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
     }
 
     M_StartMessage(endstring, M_QuitResponse, true);

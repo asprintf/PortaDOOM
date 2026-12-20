@@ -104,18 +104,14 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT = doom_atoi(myargv[p + 1]);
-        doom_print("using alternate port ");
-        doom_print(doom_itoa(DOOMPORT, 10));
-        doom_print("\n");
+        doom_printf("using alternate port %i\n", DOOMPORT);
     }
 
     p = M_CheckParm("-sendport");
     if (p && p < myargc - 1)
     {
         DOOMPORT_SEND = doom_atoi(myargv[p + 1]);
-        doom_print("using alternate send port ");
-        doom_print(doom_itoa(DOOMPORT_SEND, 10));
-        doom_print("\n");
+        doom_printf("using alternate send port %i\n", DOOMPORT_SEND);
     }
 
     /* parse network game options, */

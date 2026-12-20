@@ -328,8 +328,8 @@ void D_DoomLoop(void)
     if (M_CheckParm("-debugfile"))
     {
         char    filename[20];
-        /*doom_sprintf(filename, "debug%i.txt", consoleplayer); */
-        doom_print("debug output to: %s\n", filename);
+        doom_snprintf(filename, (int)sizeof(filename), "debug%i.txt", consoleplayer);
+        doom_printf("debug output to: %s\n", filename);
         debugfile = doom_open(filename, "w");
     }
 
@@ -539,52 +539,36 @@ void IdentifyVersion(void)
 
     /* Commercial. */
     doom2wad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(doom2wad, "%s/doom2.wad", doomwaddir); */
-    doom_strcpy(doom2wad, doomwaddir);
-    doom_concat(doom2wad, "/doom2.wad");
+    doom_snprintf(doom2wad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/doom2.wad", doomwaddir);
 
     /* Retail. */
     doomuwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 8 + 1);
-    /*doom_sprintf(doomuwad, "%s/doomu.wad", doomwaddir); */
-    doom_strcpy(doomuwad, doomwaddir);
-    doom_concat(doomuwad, "/doomu.wad");
+    doom_snprintf(doomuwad, doom_strlen(doomwaddir) + 1 + 8 + 1, "%s/doomu.wad", doomwaddir);
 
     /* Registered. */
     doomwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 8 + 1);
-    /*doom_sprintf(doomwad, "%s/doom.wad", doomwaddir); */
-    doom_strcpy(doomwad, doomwaddir);
-    doom_concat(doomwad, "/doom.wad");
+    doom_snprintf(doomwad, doom_strlen(doomwaddir) + 1 + 8 + 1, "%s/doom.wad", doomwaddir);
 
     /* Shareware. */
     doom1wad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(doom1wad, "%s/doom1.wad", doomwaddir); */
-    doom_strcpy(doom1wad, doomwaddir);
-    doom_concat(doom1wad, "/doom1.wad");
+    doom_snprintf(doom1wad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/doom1.wad", doomwaddir);
 
     /* Bug, dear Shawn. */
    /* Insufficient malloc, caused spurious realloc errors. */
-    plutoniawad = doom_malloc(doom_strlen(doomwaddir) + 1 +/*9*/12 + 1);
-    /*doom_sprintf(plutoniawad, "%s/plutonia.wad", doomwaddir); */
-    doom_strcpy(plutoniawad, doomwaddir);
-    doom_concat(plutoniawad, "/plutonia.wad");
+    plutoniawad = doom_malloc(doom_strlen(doomwaddir) + 1 + 12 + 1);
+    doom_snprintf(plutoniawad, doom_strlen(doomwaddir) + 1 + 12 + 1, "%s/plutonia.wad", doomwaddir);
 
     tntwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(tntwad, "%s/tnt.wad", doomwaddir); */
-    doom_strcpy(tntwad, doomwaddir);
-    doom_concat(tntwad, "/tnt.wad");
+    doom_snprintf(tntwad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/tnt.wad", doomwaddir);
 
     /* French stuff. */
     doom2fwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 10 + 1);
-    /*doom_sprintf(doom2fwad, "%s/doom2f.wad", doomwaddir); */
-    doom_strcpy(doom2fwad, doomwaddir);
-    doom_concat(doom2fwad, "/doom2f.wad");
+    doom_snprintf(doom2fwad, doom_strlen(doomwaddir) + 1 + 10 + 1, "%s/doom2f.wad", doomwaddir);
 
     home = doom_getenv("HOME");
     if (!home)
         home = ".";
-    /*doom_sprintf(basedefault, "%s/.doomrc", home); */
-    doom_strcpy(basedefault, home);
-    doom_concat(basedefault, "/.doomrc");
+    doom_snprintf(basedefault, 260, "%s/.doomrc", home);
 
     if (M_CheckParm("-shdev"))
     {
@@ -721,9 +705,7 @@ void FindResponseFile(void)
                 doom_print("\nNo such response file!");
                 doom_exit(1);
             }
-            doom_print("Found response file %s!\n");
-            doom_print(&myargv[i][1]);
-            doom_print("!\n");
+            doom_printf("Found response file %s!\n", &myargv[i][1]);
             doom_seek(handle, 0, DOOM_SEEK_END);
             size = doom_tell(handle);
             doom_seek(handle, 0, DOOM_SEEK_SET);
@@ -760,13 +742,10 @@ void FindResponseFile(void)
             myargc = indexinfile;
 
             /* DISPLAY ARGS */
-            doom_print(doom_itoa(myargc, 10));
-            doom_print(" command-line args:\n");
+            doom_printf("%i command-line args:\n", myargc);
             for (k = 1; k < myargc; k++)
             {
-                /*doom_print("%s\n", myargv[k]); */
-                doom_print(myargv[k]);
-                doom_print("\n");
+                doom_printf("%s\n", myargv[k]);
             }
 
             break;
@@ -800,52 +779,32 @@ void D_DoomMain(void)
     switch (gamemode)
     {
         case retail:
-            /*doom_sprintf(title, */
-            /*        "                         " */
-            /*        "The Ultimate DOOM Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                         " "The Ultimate DOOM Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                         "
+                          "The Ultimate DOOM Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case shareware:
-            /*doom_sprintf(title, */
-            /*        "                            " */
-            /*        "DOOM Shareware Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                            " "DOOM Shareware Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                            "
+                          "DOOM Shareware Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case registered:
-            /*doom_sprintf(title, */
-            /*        "                            " */
-            /*        "DOOM Registered Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                            " "DOOM Registered Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                            "
+                          "DOOM Registered Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case commercial:
-            /*doom_sprintf(title, */
-            /*        "                         " */
-            /*        "DOOM 2: Hell on Earth v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                         " "DOOM 2: Hell on Earth v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                         "
+                          "DOOM 2: Hell on Earth v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
             /*FIXME
                    case pack_plut:
@@ -864,22 +823,15 @@ void D_DoomMain(void)
                     break;
             */
         default:
-            /*doom_sprintf(title, */
-            /*        "                     " */
-            /*        "Public DOOM - v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                     " "Public DOOM - v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                     "
+                          "Public DOOM - v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
     }
 
-    /*doom_print("%s\n", title); */
-    doom_print(title);
-    doom_print("\n");
+    doom_printf("%s\n", title);
 
     if (devparm)
         doom_print(D_DEVSTR);
@@ -906,10 +858,7 @@ void D_DoomMain(void)
             scale = 10;
         if (scale > 400)
             scale = 400;
-        /*doom_print("turbo scale: %i%%\n", scale); */
-        doom_print("turbo scale: ");
-        doom_print(doom_itoa(scale, 10));
-        doom_print("%%\n");
+        doom_printf("turbo scale: %i%%\n", scale);
         forwardmove[0] = forwardmove[0] * scale / 100;
         forwardmove[1] = forwardmove[1] * scale / 100;
         sidemove[0] = sidemove[0] * scale / 100;
@@ -932,38 +881,17 @@ void D_DoomMain(void)
             case shareware:
             case retail:
             case registered:
-                /*doom_sprintf(file, "~"DEVMAPS"E%cM%c.wad", myargv[p + 1][0], myargv[p + 2][0]); */
-                doom_strcpy(file, "~"DEVMAPS"E");
-                doom_concat(file, doom_ctoa(myargv[p + 1][0]));
-                doom_concat(file, "M");
-                doom_concat(file, doom_ctoa(myargv[p + 2][0]));
-                doom_concat(file, ".wad");
-
-                /*doom_print("Warping to Episode %s, Map %s.\n", myargv[p + 1], myargv[p + 2]); */
-                doom_print("Warping to Episode ");
-                doom_print(myargv[p + 1]);
-                doom_print(", Map ");
-                doom_print(myargv[p + 2]);
-                doom_print(".\n");
+                doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"E%cM%c.wad", myargv[p + 1][0], myargv[p + 2][0]);
+                doom_printf("Warping to Episode %s, Map %s.\n", myargv[p + 1], myargv[p + 2]);
                 break;
 
             case commercial:
             default:
                 p = doom_atoi(myargv[p + 1]);
                 if (p < 10)
-                {
-                    /*doom_sprintf(file, "~"DEVMAPS"cdata/map0%i.wad", p); */
-                    doom_strcpy(file, "~"DEVMAPS"cdata/map0");
-                    doom_concat(file, doom_itoa(p, 10));
-                    doom_concat(file, ".wad");
-                }
+                    doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"cdata/map0%i.wad", p);
                 else
-                {
-                    /*doom_sprintf(file, "~"DEVMAPS"cdata/map%i.wad", p); */
-                    doom_strcpy(file, "~"DEVMAPS"cdata/map");
-                    doom_concat(file, doom_itoa(p, 10));
-                    doom_concat(file, ".wad");
-                }
+                    doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"cdata/map%i.wad", p);
                 break;
         }
         D_AddFile(file);
@@ -986,14 +914,9 @@ void D_DoomMain(void)
 
     if (p && p < myargc - 1)
     {
-        /*doom_sprintf(file, "%s.lmp", myargv[p + 1]); */
-        doom_strcpy(file, myargv[p + 1]);
-        doom_concat(file, ".lmp");
+        doom_snprintf(file, (int)sizeof(file), "%s.lmp", myargv[p + 1]);
         D_AddFile(file);
-        /*doom_print("Playing demo %s.lmp.\n", myargv[p + 1]); */
-        doom_print("Playing demo ");
-        doom_print(myargv[p + 1]);
-        doom_print(".lmp.\n");
+        doom_printf("Playing demo %s.lmp.\n", myargv[p + 1]);
     }
 
     /* get skill / episode / map from parms */
@@ -1023,13 +946,7 @@ void D_DoomMain(void)
     {
         int     time;
         time = doom_atoi(myargv[p + 1]);
-        /*doom_print("Levels will end after %d minute", time); */
-        doom_print("Levels will end after ");
-        doom_print(doom_itoa(time, 10));
-        doom_print(" minute");
-        if (time > 1)
-            doom_print("s");
-        doom_print(".\n");
+        doom_printf("Levels will end after %d minute%s.\n", time, time > 1 ? "s" : "");
     }
 
     p = M_CheckParm("-avg");
@@ -1202,10 +1119,7 @@ void D_DoomMain(void)
         else
 #endif
         {
-            /*doom_sprintf(file, SAVEGAMENAME"%c.dsg", myargv[p + 1][0]); */
-            doom_strcpy(file, SAVEGAMENAME);
-            doom_concat(file, doom_ctoa(myargv[p + 1][0]));
-            doom_concat(file, ".dsg");
+            doom_snprintf(file, (int)sizeof(file), SAVEGAMENAME"%c.dsg", myargv[p + 1][0]);
         }
         G_LoadGame(file);
     }
@@ -1228,14 +1142,8 @@ void D_DoomMain(void)
     if (M_CheckParm("-debugfile"))
     {
         char    filename[20];
-        /*doom_sprintf(filename, "debug%i.txt", consoleplayer); */
-        doom_strcpy(filename, "debug");
-        doom_concat(filename, doom_itoa(consoleplayer, 10));
-        doom_concat(filename, ".txt");
-        /*doom_print("debug output to: %s\n", filename); */
-        doom_print("debug output to: ");
-        doom_print(filename);
-        doom_print("\n");
+        doom_snprintf(filename, (int)sizeof(filename), "debug%i.txt", consoleplayer);
+        doom_printf("debug output to: %s\n", filename);
         debugfile = doom_open(filename, "w");
     }
 

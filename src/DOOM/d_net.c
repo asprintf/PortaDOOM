@@ -144,10 +144,8 @@ int ExpandTics(int low)
         return (maketic & ~0xff) + 256 + low;
 
     /*I_Error("Error: ExpandTics: strange value %i at maketic %i", low, maketic); */
-    doom_strcpy(error_buf, "Error: ExpandTics: strange value ");
-    doom_concat(error_buf, doom_itoa(low, 10));
-    doom_concat(error_buf, " at maketic ");
-    doom_concat(error_buf, doom_itoa(maketic, 10));
+    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                  "Error: ExpandTics: strange value %i at maketic %i", low, maketic);
     I_Error(error_buf);
     return 0;
 }
@@ -190,22 +188,14 @@ void HSendPacket(int node, int flags)
             /*fprintf(debugfile, "send (%i + %i, R %i) [%i] ", */
             /*        ExpandTics(netbuffer->starttic), */
             /*        netbuffer->numtics, realretrans, doomcom->datalength); */
-            doom_fprint(debugfile, "send (");
-            doom_fprint(debugfile, doom_itoa(ExpandTics(netbuffer->starttic), 10));
-            doom_fprint(debugfile, " + ");
-            doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-            doom_fprint(debugfile, ", R ");
-            doom_fprint(debugfile, doom_itoa(realretrans, 10));
-            doom_fprint(debugfile, ") [");
-            doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-            doom_fprint(debugfile, "] ");
+            doom_fprintf(debugfile, "send (%i + %i, R %i) [%i] ",
+                         ExpandTics(netbuffer->starttic), netbuffer->numtics,
+                         realretrans, doomcom->datalength);
         }
 
         for (i = 0; i < doomcom->datalength; i++)
         {
-            /*fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]); */
-            doom_fprint(debugfile, doom_itoa(((byte*)netbuffer)[i], 10));
-            doom_fprint(debugfile, " ");
+            doom_fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]);
         }
 
         doom_fprint(debugfile, "\n");
@@ -246,9 +236,7 @@ doom_boolean HGetPacket(void)
         if (debugfile)
         {
             /*fprintf(debugfile, "bad packet length %i\n", doomcom->datalength); */
-            doom_fprint(debugfile, "bad packet length ");
-            doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-            doom_fprint(debugfile, "\n");
+            doom_fprintf(debugfile, "bad packet length %i\n", doomcom->datalength);
         }
         return false;
     }
@@ -283,24 +271,14 @@ doom_boolean HGetPacket(void)
                 /*        doomcom->remotenode, */
                 /*        ExpandTics(netbuffer->starttic), */
                 /*        netbuffer->numtics, realretrans, doomcom->datalength); */
-                doom_fprint(debugfile, "get ");
-                doom_fprint(debugfile, doom_itoa(doomcom->remotenode, 10));
-                doom_fprint(debugfile, " = (");
-                doom_fprint(debugfile, doom_itoa(ExpandTics(netbuffer->starttic), 10));
-                doom_fprint(debugfile, " + ");
-                doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-                doom_fprint(debugfile, ", R ");
-                doom_fprint(debugfile, doom_itoa(realretrans, 10));
-                doom_fprint(debugfile, ")[");
-                doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-                doom_fprint(debugfile, "] ");
+                doom_fprintf(debugfile, "get %i = (%i + %i, R %i)[%i] ",
+                             doomcom->remotenode, ExpandTics(netbuffer->starttic),
+                             netbuffer->numtics, realretrans, doomcom->datalength);
             }
 
             for (i = 0; i < doomcom->datalength; i++)
             {
-                /*fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]); */
-                doom_fprint(debugfile, doom_itoa(((byte*)netbuffer)[i], 10));
-                doom_fprint(debugfile, " ");
+                doom_fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]);
             }
             doom_fprint(debugfile, "\n");
         }
@@ -362,9 +340,7 @@ void GetPackets(void)
             if (debugfile)
             {
                 /*fprintf(debugfile, "retransmit from %i\n", resendto[netnode]); */
-                doom_fprint(debugfile, "retransmit from ");
-                doom_fprint(debugfile, doom_itoa(resendto[netnode], 10));
-                doom_fprint(debugfile, "\n");
+                doom_fprintf(debugfile, "retransmit from %i\n", resendto[netnode]);
             }
             resendcount[netnode] = RESENDCOUNT;
         }
@@ -382,11 +358,8 @@ void GetPackets(void)
                 /*fprintf(debugfile, */
                 /*        "out of order packet (%i + %i)\n", */
                 /*        realstart, netbuffer->numtics); */
-                doom_fprint(debugfile, "out of order packet (");
-                doom_fprint(debugfile, doom_itoa(realstart, 10));
-                doom_fprint(debugfile, " + ");
-                doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-                doom_fprint(debugfile, ")\n");
+                doom_fprintf(debugfile, "out of order packet (%i + %i)\n",
+                             realstart, netbuffer->numtics);
             }
             continue;
         }
@@ -400,13 +373,8 @@ void GetPackets(void)
                 /*fprintf(debugfile, */
                 /*        "missed tics from %i (%i - %i)\n", */
                 /*        netnode, realstart, nettics[netnode]); */
-                doom_fprint(debugfile, "missed tics from ");
-                doom_fprint(debugfile, doom_itoa(netnode, 10));
-                doom_fprint(debugfile, " (");
-                doom_fprint(debugfile, doom_itoa(realstart, 10));
-                doom_fprint(debugfile, " - ");
-                doom_fprint(debugfile, doom_itoa(nettics[netnode], 10));
-                doom_fprint(debugfile, ")\n");
+                doom_fprintf(debugfile, "missed tics from %i (%i - %i)\n",
+                             netnode, realstart, nettics[netnode]);
             }
             remoteresend[netnode] = true;
             continue;
@@ -649,15 +617,8 @@ void D_CheckNetGame(void)
 
     /*doom_print("startskill %i  deathmatch: %i  startmap: %i  startepisode: %i\n", */
     /*       startskill, deathmatch, startmap, startepisode); */
-    doom_print("startskill ");
-    doom_print(doom_itoa(startskill, 10));
-    doom_print("  deathmatch: ");
-    doom_print(doom_itoa(deathmatch, 10));
-    doom_print("  startmap: ");
-    doom_print(doom_itoa(startmap, 10));
-    doom_print("  startepisode: ");
-    doom_print(doom_itoa(startepisode, 10));
-    doom_print("\n");
+    doom_printf("startskill %i  deathmatch: %i  startmap: %i  startepisode: %i\n",
+                startskill, deathmatch, startmap, startepisode);
 
     /* read values out of doomcom */
     ticdup = doomcom->ticdup;
@@ -672,13 +633,8 @@ void D_CheckNetGame(void)
 
     /*doom_print("player %i of %i (%i nodes)\n", */
     /*       consoleplayer + 1, doomcom->numplayers, doomcom->numnodes); */
-    doom_print("player ");
-    doom_print(doom_itoa(consoleplayer + 1, 10));
-    doom_print(" of ");
-    doom_print(doom_itoa(doomcom->numplayers, 10));
-    doom_print(" (");
-    doom_print(doom_itoa(doomcom->numnodes, 10));
-    doom_print(" nodes)\n");
+    doom_printf("player %i of %i (%i nodes)\n",
+                consoleplayer + 1, doomcom->numplayers, doomcom->numnodes);
 }
 
 
@@ -763,13 +719,8 @@ void TryRunTics(void)
         /*fprintf(debugfile, */
         /*        "=======real: %i  avail: %i  game: %i\n", */
         /*        realtics, availabletics, counts); */
-        doom_fprint(debugfile, "=======real: ");
-        doom_fprint(debugfile, doom_itoa(realtics, 10));
-        doom_fprint(debugfile, "  avail: ");
-        doom_fprint(debugfile, doom_itoa(availabletics, 10));
-        doom_fprint(debugfile, "  game: ");
-        doom_fprint(debugfile, doom_itoa(counts, 10));
-        doom_fprint(debugfile, "\n");
+        doom_fprintf(debugfile, "=======real: %i  avail: %i  game: %i\n",
+                     realtics, availabletics, counts);
     }
 
     if (!demoplayback)

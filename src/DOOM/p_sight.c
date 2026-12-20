@@ -146,10 +146,8 @@ doom_boolean P_CrossSubsector(int num)
         /*        num, */
         /*        numsubsectors); */
         
-        doom_strcpy(error_buf, "Error: P_CrossSubsector: ss ");
-        doom_concat(error_buf, doom_itoa(num, 10));
-        doom_concat(error_buf, " with numss = ");
-        doom_concat(error_buf, doom_itoa(numsubsectors, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: P_CrossSubsector: ss %i with numss = %i", num, numsubsectors);
         I_Error(error_buf);
     }
 #endif

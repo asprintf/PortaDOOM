@@ -128,12 +128,8 @@ void R_MapPlane(int y, int x1, int x2)
     {
         /*I_Error("Error: R_MapPlane: %i, %i at %i", x1, x2, y); */
         
-        doom_strcpy(error_buf, "Error: R_MapPlane: ");
-        doom_concat(error_buf, doom_itoa(x1, 10));
-        doom_concat(error_buf, ", ");
-        doom_concat(error_buf, doom_itoa(x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_MapPlane: %i, %i at %i", x1, x2, y);
         I_Error(error_buf);
     }
 #endif
@@ -360,9 +356,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: drawsegs overflow (%i)", */
         /*        ds_p - drawsegs); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: drawsegs overflow (");
-        doom_concat(error_buf, doom_itoa((int)(ds_p - drawsegs), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: drawsegs overflow (%i)", (int)(ds_p - drawsegs));
         I_Error(error_buf);
     }
 
@@ -371,9 +366,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: visplane overflow (%i)", */
         /*        lastvisplane - visplanes); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: visplane overflow (");
-        doom_concat(error_buf, doom_itoa((int)(lastvisplane - visplanes), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: visplane overflow (%i)", (int)(lastvisplane - visplanes));
         I_Error(error_buf);
     }
 
@@ -382,9 +376,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: opening overflow (%i)", */
         /*        lastopening - openings); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: opening overflow (");
-        doom_concat(error_buf, doom_itoa((int)(lastopening - openings), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: opening overflow (%i)", (int)(lastopening - openings));
         I_Error(error_buf);
     }
 #endif

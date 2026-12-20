@@ -33,6 +33,10 @@
 #define __DOOM_H__
 
 
+#include <stdarg.h>
+#include <stddef.h>
+
+
 /* Sample rate of sound samples from doom */
 #define DOOM_SAMPLERATE 11025
 

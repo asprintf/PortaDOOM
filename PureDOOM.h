@@ -33,6 +33,10 @@
 #define __DOOM_H__
 
 
+#include <stdarg.h>
+#include <stddef.h>
+
+
 /* Sample rate of sound samples from doom */
 #define DOOM_SAMPLERATE 11025
 
@@ -972,6 +976,10 @@ int doom_strncasecmp(const char* str1, const char* str2, int n);
 int doom_atoi(const char* str);
 int doom_atox(const char* str);
 int doom_toupper(int c);
+int doom_vsnprintf(char* buf, int size, const char* fmt, va_list ap);
+int doom_snprintf(char* buf, int size, const char* fmt, ...);
+void doom_printf(const char* fmt, ...);
+void doom_fprintf(void* handle, const char* fmt, ...);
 
 
 #endif
@@ -6955,10 +6963,8 @@ typedef struct memblock_s
 { \
     if (( (memblock_t *)( (byte *)(p) - sizeof(memblock_t)))->id!=0x1d4a11) \
     { \
-        /*I_Error("Error: Z_CT at "__FILE__":%i",__LINE__);*/ \
         char buf[260]; \
-        doom_strcpy(buf, "Error: Z_CT at " __FILE__ ":"); \
-        doom_concat(buf, doom_itoa(__LINE__, 10)); \
+        doom_snprintf(buf, (int)sizeof(buf), "Error: Z_CT at " __FILE__ ":%i", __LINE__); \
         I_Error(buf); \
     } \
     Z_ChangeTag2(p,t); \
@@ -7298,9 +7304,337 @@ const char* doom_ptoa(void* p)
 }
 
 
+#define DOOM_FMT_LEFT  1
+#define DOOM_FMT_PLUS  2
+#define DOOM_FMT_SPACE 4
+#define DOOM_FMT_ALT   8
+#define DOOM_FMT_ZERO  16
+
+typedef struct
+{
+    char* buf;
+    int size;
+    int pos;
+} doom_fmt_out_t;
+
+static void doom_fmt_putc(doom_fmt_out_t* out, char c)
+{
+    if (out->buf && out->pos < out->size - 1)
+    {
+        out->buf[out->pos] = c;
+    }
+    out->pos++;
+}
+
+static void doom_fmt_pad(doom_fmt_out_t* out, char c, int count)
+{
+    while (count-- > 0)
+    {
+        doom_fmt_putc(out, c);
+    }
+}
+
+static void doom_fmt_uint(doom_fmt_out_t* out, size_t val, int base, int upper,
+                          int is_neg, int flags, int width, int prec)
+{
+    char tmp[64];
+    const char* digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
+    int n = 0;
+    char sign = 0;
+    const char* prefix = "";
+    int prefix_len = 0;
+    int zeros = 0;
+    int pad = 0;
+
+    if (is_neg)
+    {
+        sign = '-';
+    }
+    else if (flags & DOOM_FMT_PLUS)
+    {
+        sign = '+';
+    }
+    else if (flags & DOOM_FMT_SPACE)
+    {
+        sign = ' ';
+    }
+
+    if ((flags & DOOM_FMT_ALT) && (val != 0 || base == 16))
+    {
+        if (base == 16)
+        {
+            prefix = upper ? "0X" : "0x";
+            prefix_len = 2;
+        }
+        else if (base == 8 && val != 0)
+        {
+            prefix = "0";
+            prefix_len = 1;
+        }
+    }
+
+    if (val == 0)
+    {
+        if (prec != 0) tmp[n++] = '0';
+    }
+    else
+    {
+        while (val != 0)
+        {
+            tmp[n++] = digits[val % (size_t)base];
+            val /= (size_t)base;
+        }
+    }
+
+    if (prec > n)
+    {
+        zeros = prec - n;
+    }
+
+    {
+        int body_len = (sign ? 1 : 0) + prefix_len + zeros + n;
+        if (width > body_len)
+        {
+            pad = width - body_len;
+        }
+    }
+
+    if (!(flags & DOOM_FMT_LEFT) && !(flags & DOOM_FMT_ZERO))
+    {
+        doom_fmt_pad(out, ' ', pad);
+    }
+
+    if (sign) doom_fmt_putc(out, sign);
+    while (*prefix) doom_fmt_putc(out, *prefix++);
+
+    if (!(flags & DOOM_FMT_LEFT) && (flags & DOOM_FMT_ZERO))
+    {
+        doom_fmt_pad(out, '0', pad);
+    }
+
+    doom_fmt_pad(out, '0', zeros);
+    while (n > 0) doom_fmt_putc(out, tmp[--n]);
+
+    if (flags & DOOM_FMT_LEFT)
+    {
+        doom_fmt_pad(out, ' ', pad);
+    }
+}
+
+int doom_vsnprintf(char* buf, int size, const char* fmt, va_list ap)
+{
+    doom_fmt_out_t out;
+    out.buf = buf;
+    out.size = size;
+    out.pos = 0;
+
+    if (!fmt)
+    {
+        if (buf && size > 0) buf[0] = '\0';
+        return 0;
+    }
+
+    while (*fmt)
+    {
+        int flags = 0;
+        int width = 0;
+        int prec = -1;
+        int is_long = 0;
+        char spec;
+
+        if (*fmt != '%')
+        {
+            doom_fmt_putc(&out, *fmt++);
+            continue;
+        }
+        fmt++;
+
+        /* Flags */
+        for (;;)
+        {
+            if (*fmt == '-') flags |= DOOM_FMT_LEFT;
+            else if (*fmt == '+') flags |= DOOM_FMT_PLUS;
+            else if (*fmt == ' ') flags |= DOOM_FMT_SPACE;
+            else if (*fmt == '#') flags |= DOOM_FMT_ALT;
+            else if (*fmt == '0') flags |= DOOM_FMT_ZERO;
+            else break;
+            fmt++;
+        }
+
+        /* Width */
+        if (*fmt == '*')
+        {
+            fmt++;
+            width = va_arg(ap, int);
+            if (width < 0)
+            {
+                flags |= DOOM_FMT_LEFT;
+                width = -width;
+            }
+        }
+        else
+        {
+            while (*fmt >= '0' && *fmt <= '9')
+            {
+                width = width * 10 + (*fmt - '0');
+                fmt++;
+            }
+        }
+
+        /* Precision */
+        if (*fmt == '.')
+        {
+            fmt++;
+            if (*fmt == '*')
+            {
+                fmt++;
+                prec = va_arg(ap, int);
+            }
+            else
+            {
+                prec = 0;
+                while (*fmt >= '0' && *fmt <= '9')
+                {
+                    prec = prec * 10 + (*fmt - '0');
+                    fmt++;
+                }
+            }
+        }
+
+        /* Length modifier */
+        if (*fmt == 'l')
+        {
+            is_long = 1;
+            fmt++;
+        }
+
+        spec = *fmt;
+        if (!spec) break;
+        fmt++;
+
+        if (prec >= 0 || (flags & DOOM_FMT_LEFT))
+        {
+            flags &= ~DOOM_FMT_ZERO;
+        }
+
+        switch (spec)
+        {
+            case 'd':
+            case 'i':
+            {
+                long v = is_long ? va_arg(ap, long) : (long)va_arg(ap, int);
+                int is_neg = v < 0;
+                size_t mag = is_neg ? ((size_t)(-(v + 1)) + (size_t)1) : (size_t)v;
+                doom_fmt_uint(&out, mag, 10, 0, is_neg, flags, width, prec);
+                break;
+            }
+            case 'u':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 10, 0, 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'x':
+            case 'X':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 16, spec == 'X', 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'o':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 8, 0, 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'p':
+            {
+                void* p = va_arg(ap, void*);
+                doom_fmt_uint(&out, (size_t)p, 16, 0, 0, (flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE)) | DOOM_FMT_ALT, width, prec);
+                break;
+            }
+            case 'c':
+            {
+                char c = (char)va_arg(ap, int);
+                int pad = width > 1 ? width - 1 : 0;
+                if (!(flags & DOOM_FMT_LEFT)) doom_fmt_pad(&out, ' ', pad);
+                doom_fmt_putc(&out, c);
+                if (flags & DOOM_FMT_LEFT) doom_fmt_pad(&out, ' ', pad);
+                break;
+            }
+            case 's':
+            {
+                const char* s = va_arg(ap, const char*);
+                int slen = 0;
+                int pad;
+                int i;
+                if (!s) s = "(null)";
+                if (prec >= 0)
+                {
+                    while (slen < prec && s[slen] != '\0') slen++;
+                }
+                else
+                {
+                    slen = doom_strlen(s);
+                }
+                pad = width > slen ? width - slen : 0;
+                if (!(flags & DOOM_FMT_LEFT)) doom_fmt_pad(&out, ' ', pad);
+                for (i = 0; i < slen; i++) doom_fmt_putc(&out, s[i]);
+                if (flags & DOOM_FMT_LEFT) doom_fmt_pad(&out, ' ', pad);
+                break;
+            }
+            case '%':
+                doom_fmt_putc(&out, '%');
+                break;
+            default:
+                doom_fmt_putc(&out, '%');
+                doom_fmt_putc(&out, spec);
+                break;
+        }
+    }
+
+    if (buf && size > 0)
+    {
+        int term = out.pos < size ? out.pos : size - 1;
+        buf[term] = '\0';
+    }
+
+    return out.pos;
+}
+
+int doom_snprintf(char* buf, int size, const char* fmt, ...)
+{
+    int ret;
+    va_list ap;
+    va_start(ap, fmt);
+    ret = doom_vsnprintf(buf, size, fmt, ap);
+    va_end(ap);
+    return ret;
+}
+
+void doom_printf(const char* fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    doom_vsnprintf(buf, (int)sizeof(buf), fmt, ap);
+    va_end(ap);
+    doom_print(buf);
+}
+
 int doom_fprint(void* handle, const char* str)
 {
     return doom_write(handle, str, doom_strlen(str));
+}
+
+void doom_fprintf(void* handle, const char* fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    doom_vsnprintf(buf, (int)sizeof(buf), fmt, ap);
+    va_end(ap);
+    doom_fprint(handle, buf);
 }
 
 
@@ -8049,7 +8383,7 @@ void AM_loadPics(void)
 
     for (i = 0; i < 10; i++)
     {
-        doom_concat(doom_strcpy(namebuf, "AMMNUM"), doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "AMMNUM%d", i);
         marknums[i] = W_CacheLumpName(namebuf, PU_STATIC);
     }
 }
@@ -8228,10 +8562,7 @@ doom_boolean AM_Responder(event_t* ev)
                 plr->message = grid ? AMSTR_GRIDON : AMSTR_GRIDOFF;
                 break;
             case AM_MARKKEY:
-                doom_strcpy(buffer, AMSTR_MARKEDSPOT);
-                doom_concat(buffer, " ");
-                doom_concat(buffer, doom_itoa(markpointnum, 10));
-                /*doom_sprintf(buffer, "%s %d", AMSTR_MARKEDSPOT, markpointnum); */
+                doom_snprintf(buffer, (int)sizeof(buffer), "%s %d", AMSTR_MARKEDSPOT, markpointnum);
                 plr->message = buffer;
                 AM_addMark();
                 break;
@@ -8526,9 +8857,7 @@ void AM_drawFline(fline_t* fl, int color)
         || fl->b.x < 0 || fl->b.x >= f_w
         || fl->b.y < 0 || fl->b.y >= f_h)
     {
-        doom_print("fuck ");
-        doom_print(doom_itoa(fuck++, 10));
-        doom_print("\r");
+        doom_printf("fuck %d\r", fuck++);
         return;
     }
 #endif
@@ -9230,8 +9559,8 @@ void D_DoomLoop(void)
     if (M_CheckParm("-debugfile"))
     {
         char    filename[20];
-        /*doom_sprintf(filename, "debug%i.txt", consoleplayer); */
-        doom_print("debug output to: %s\n", filename);
+        doom_snprintf(filename, (int)sizeof(filename), "debug%i.txt", consoleplayer);
+        doom_printf("debug output to: %s\n", filename);
         debugfile = doom_open(filename, "w");
     }
 
@@ -9441,52 +9770,36 @@ void IdentifyVersion(void)
 
     /* Commercial. */
     doom2wad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(doom2wad, "%s/doom2.wad", doomwaddir); */
-    doom_strcpy(doom2wad, doomwaddir);
-    doom_concat(doom2wad, "/doom2.wad");
+    doom_snprintf(doom2wad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/doom2.wad", doomwaddir);
 
     /* Retail. */
     doomuwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 8 + 1);
-    /*doom_sprintf(doomuwad, "%s/doomu.wad", doomwaddir); */
-    doom_strcpy(doomuwad, doomwaddir);
-    doom_concat(doomuwad, "/doomu.wad");
+    doom_snprintf(doomuwad, doom_strlen(doomwaddir) + 1 + 8 + 1, "%s/doomu.wad", doomwaddir);
 
     /* Registered. */
     doomwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 8 + 1);
-    /*doom_sprintf(doomwad, "%s/doom.wad", doomwaddir); */
-    doom_strcpy(doomwad, doomwaddir);
-    doom_concat(doomwad, "/doom.wad");
+    doom_snprintf(doomwad, doom_strlen(doomwaddir) + 1 + 8 + 1, "%s/doom.wad", doomwaddir);
 
     /* Shareware. */
     doom1wad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(doom1wad, "%s/doom1.wad", doomwaddir); */
-    doom_strcpy(doom1wad, doomwaddir);
-    doom_concat(doom1wad, "/doom1.wad");
+    doom_snprintf(doom1wad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/doom1.wad", doomwaddir);
 
     /* Bug, dear Shawn. */
    /* Insufficient malloc, caused spurious realloc errors. */
-    plutoniawad = doom_malloc(doom_strlen(doomwaddir) + 1 +/*9*/12 + 1);
-    /*doom_sprintf(plutoniawad, "%s/plutonia.wad", doomwaddir); */
-    doom_strcpy(plutoniawad, doomwaddir);
-    doom_concat(plutoniawad, "/plutonia.wad");
+    plutoniawad = doom_malloc(doom_strlen(doomwaddir) + 1 + 12 + 1);
+    doom_snprintf(plutoniawad, doom_strlen(doomwaddir) + 1 + 12 + 1, "%s/plutonia.wad", doomwaddir);
 
     tntwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 9 + 1);
-    /*doom_sprintf(tntwad, "%s/tnt.wad", doomwaddir); */
-    doom_strcpy(tntwad, doomwaddir);
-    doom_concat(tntwad, "/tnt.wad");
+    doom_snprintf(tntwad, doom_strlen(doomwaddir) + 1 + 9 + 1, "%s/tnt.wad", doomwaddir);
 
     /* French stuff. */
     doom2fwad = doom_malloc(doom_strlen(doomwaddir) + 1 + 10 + 1);
-    /*doom_sprintf(doom2fwad, "%s/doom2f.wad", doomwaddir); */
-    doom_strcpy(doom2fwad, doomwaddir);
-    doom_concat(doom2fwad, "/doom2f.wad");
+    doom_snprintf(doom2fwad, doom_strlen(doomwaddir) + 1 + 10 + 1, "%s/doom2f.wad", doomwaddir);
 
     home = doom_getenv("HOME");
     if (!home)
         home = ".";
-    /*doom_sprintf(basedefault, "%s/.doomrc", home); */
-    doom_strcpy(basedefault, home);
-    doom_concat(basedefault, "/.doomrc");
+    doom_snprintf(basedefault, 260, "%s/.doomrc", home);
 
     if (M_CheckParm("-shdev"))
     {
@@ -9623,9 +9936,7 @@ void FindResponseFile(void)
                 doom_print("\nNo such response file!");
                 doom_exit(1);
             }
-            doom_print("Found response file %s!\n");
-            doom_print(&myargv[i][1]);
-            doom_print("!\n");
+            doom_printf("Found response file %s!\n", &myargv[i][1]);
             doom_seek(handle, 0, DOOM_SEEK_END);
             size = doom_tell(handle);
             doom_seek(handle, 0, DOOM_SEEK_SET);
@@ -9662,13 +9973,10 @@ void FindResponseFile(void)
             myargc = indexinfile;
 
             /* DISPLAY ARGS */
-            doom_print(doom_itoa(myargc, 10));
-            doom_print(" command-line args:\n");
+            doom_printf("%i command-line args:\n", myargc);
             for (k = 1; k < myargc; k++)
             {
-                /*doom_print("%s\n", myargv[k]); */
-                doom_print(myargv[k]);
-                doom_print("\n");
+                doom_printf("%s\n", myargv[k]);
             }
 
             break;
@@ -9702,52 +10010,32 @@ void D_DoomMain(void)
     switch (gamemode)
     {
         case retail:
-            /*doom_sprintf(title, */
-            /*        "                         " */
-            /*        "The Ultimate DOOM Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                         " "The Ultimate DOOM Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                         "
+                          "The Ultimate DOOM Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case shareware:
-            /*doom_sprintf(title, */
-            /*        "                            " */
-            /*        "DOOM Shareware Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                            " "DOOM Shareware Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                            "
+                          "DOOM Shareware Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case registered:
-            /*doom_sprintf(title, */
-            /*        "                            " */
-            /*        "DOOM Registered Startup v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                            " "DOOM Registered Startup v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                            "
+                          "DOOM Registered Startup v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
         case commercial:
-            /*doom_sprintf(title, */
-            /*        "                         " */
-            /*        "DOOM 2: Hell on Earth v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                         " "DOOM 2: Hell on Earth v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                         "
+                          "DOOM 2: Hell on Earth v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
             /*FIXME
                    case pack_plut:
@@ -9766,22 +10054,15 @@ void D_DoomMain(void)
                     break;
             */
         default:
-            /*doom_sprintf(title, */
-            /*        "                     " */
-            /*        "Public DOOM - v%i.%i" */
-            /*        "                           ", */
-            /*        VERSION / 100, VERSION % 100); */
-            doom_strcpy(title, "                     " "Public DOOM - v");
-            doom_concat(title, doom_itoa(VERSION / 100, 10));
-            doom_concat(title, ".");
-            doom_concat(title, doom_itoa(VERSION % 100, 10));
-            doom_concat(title, "                           ");
+            doom_snprintf(title, (int)sizeof(title),
+                          "                     "
+                          "Public DOOM - v%i.%i"
+                          "                           ",
+                          VERSION / 100, VERSION % 100);
             break;
     }
 
-    /*doom_print("%s\n", title); */
-    doom_print(title);
-    doom_print("\n");
+    doom_printf("%s\n", title);
 
     if (devparm)
         doom_print(D_DEVSTR);
@@ -9808,10 +10089,7 @@ void D_DoomMain(void)
             scale = 10;
         if (scale > 400)
             scale = 400;
-        /*doom_print("turbo scale: %i%%\n", scale); */
-        doom_print("turbo scale: ");
-        doom_print(doom_itoa(scale, 10));
-        doom_print("%%\n");
+        doom_printf("turbo scale: %i%%\n", scale);
         forwardmove[0] = forwardmove[0] * scale / 100;
         forwardmove[1] = forwardmove[1] * scale / 100;
         sidemove[0] = sidemove[0] * scale / 100;
@@ -9834,38 +10112,17 @@ void D_DoomMain(void)
             case shareware:
             case retail:
             case registered:
-                /*doom_sprintf(file, "~"DEVMAPS"E%cM%c.wad", myargv[p + 1][0], myargv[p + 2][0]); */
-                doom_strcpy(file, "~"DEVMAPS"E");
-                doom_concat(file, doom_ctoa(myargv[p + 1][0]));
-                doom_concat(file, "M");
-                doom_concat(file, doom_ctoa(myargv[p + 2][0]));
-                doom_concat(file, ".wad");
-
-                /*doom_print("Warping to Episode %s, Map %s.\n", myargv[p + 1], myargv[p + 2]); */
-                doom_print("Warping to Episode ");
-                doom_print(myargv[p + 1]);
-                doom_print(", Map ");
-                doom_print(myargv[p + 2]);
-                doom_print(".\n");
+                doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"E%cM%c.wad", myargv[p + 1][0], myargv[p + 2][0]);
+                doom_printf("Warping to Episode %s, Map %s.\n", myargv[p + 1], myargv[p + 2]);
                 break;
 
             case commercial:
             default:
                 p = doom_atoi(myargv[p + 1]);
                 if (p < 10)
-                {
-                    /*doom_sprintf(file, "~"DEVMAPS"cdata/map0%i.wad", p); */
-                    doom_strcpy(file, "~"DEVMAPS"cdata/map0");
-                    doom_concat(file, doom_itoa(p, 10));
-                    doom_concat(file, ".wad");
-                }
+                    doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"cdata/map0%i.wad", p);
                 else
-                {
-                    /*doom_sprintf(file, "~"DEVMAPS"cdata/map%i.wad", p); */
-                    doom_strcpy(file, "~"DEVMAPS"cdata/map");
-                    doom_concat(file, doom_itoa(p, 10));
-                    doom_concat(file, ".wad");
-                }
+                    doom_snprintf(file, (int)sizeof(file), "~"DEVMAPS"cdata/map%i.wad", p);
                 break;
         }
         D_AddFile(file);
@@ -9888,14 +10145,9 @@ void D_DoomMain(void)
 
     if (p && p < myargc - 1)
     {
-        /*doom_sprintf(file, "%s.lmp", myargv[p + 1]); */
-        doom_strcpy(file, myargv[p + 1]);
-        doom_concat(file, ".lmp");
+        doom_snprintf(file, (int)sizeof(file), "%s.lmp", myargv[p + 1]);
         D_AddFile(file);
-        /*doom_print("Playing demo %s.lmp.\n", myargv[p + 1]); */
-        doom_print("Playing demo ");
-        doom_print(myargv[p + 1]);
-        doom_print(".lmp.\n");
+        doom_printf("Playing demo %s.lmp.\n", myargv[p + 1]);
     }
 
     /* get skill / episode / map from parms */
@@ -9925,13 +10177,7 @@ void D_DoomMain(void)
     {
         int     time;
         time = doom_atoi(myargv[p + 1]);
-        /*doom_print("Levels will end after %d minute", time); */
-        doom_print("Levels will end after ");
-        doom_print(doom_itoa(time, 10));
-        doom_print(" minute");
-        if (time > 1)
-            doom_print("s");
-        doom_print(".\n");
+        doom_printf("Levels will end after %d minute%s.\n", time, time > 1 ? "s" : "");
     }
 
     p = M_CheckParm("-avg");
@@ -10104,10 +10350,7 @@ void D_DoomMain(void)
         else
 #endif
         {
-            /*doom_sprintf(file, SAVEGAMENAME"%c.dsg", myargv[p + 1][0]); */
-            doom_strcpy(file, SAVEGAMENAME);
-            doom_concat(file, doom_ctoa(myargv[p + 1][0]));
-            doom_concat(file, ".dsg");
+            doom_snprintf(file, (int)sizeof(file), SAVEGAMENAME"%c.dsg", myargv[p + 1][0]);
         }
         G_LoadGame(file);
     }
@@ -10130,14 +10373,8 @@ void D_DoomMain(void)
     if (M_CheckParm("-debugfile"))
     {
         char    filename[20];
-        /*doom_sprintf(filename, "debug%i.txt", consoleplayer); */
-        doom_strcpy(filename, "debug");
-        doom_concat(filename, doom_itoa(consoleplayer, 10));
-        doom_concat(filename, ".txt");
-        /*doom_print("debug output to: %s\n", filename); */
-        doom_print("debug output to: ");
-        doom_print(filename);
-        doom_print("\n");
+        doom_snprintf(filename, (int)sizeof(filename), "debug%i.txt", consoleplayer);
+        doom_printf("debug output to: %s\n", filename);
         debugfile = doom_open(filename, "w");
     }
 
@@ -10242,10 +10479,8 @@ int ExpandTics(int low)
         return (maketic & ~0xff) + 256 + low;
 
     /*I_Error("Error: ExpandTics: strange value %i at maketic %i", low, maketic); */
-    doom_strcpy(error_buf, "Error: ExpandTics: strange value ");
-    doom_concat(error_buf, doom_itoa(low, 10));
-    doom_concat(error_buf, " at maketic ");
-    doom_concat(error_buf, doom_itoa(maketic, 10));
+    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                  "Error: ExpandTics: strange value %i at maketic %i", low, maketic);
     I_Error(error_buf);
     return 0;
 }
@@ -10288,22 +10523,14 @@ void HSendPacket(int node, int flags)
             /*fprintf(debugfile, "send (%i + %i, R %i) [%i] ", */
             /*        ExpandTics(netbuffer->starttic), */
             /*        netbuffer->numtics, realretrans, doomcom->datalength); */
-            doom_fprint(debugfile, "send (");
-            doom_fprint(debugfile, doom_itoa(ExpandTics(netbuffer->starttic), 10));
-            doom_fprint(debugfile, " + ");
-            doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-            doom_fprint(debugfile, ", R ");
-            doom_fprint(debugfile, doom_itoa(realretrans, 10));
-            doom_fprint(debugfile, ") [");
-            doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-            doom_fprint(debugfile, "] ");
+            doom_fprintf(debugfile, "send (%i + %i, R %i) [%i] ",
+                         ExpandTics(netbuffer->starttic), netbuffer->numtics,
+                         realretrans, doomcom->datalength);
         }
 
         for (i = 0; i < doomcom->datalength; i++)
         {
-            /*fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]); */
-            doom_fprint(debugfile, doom_itoa(((byte*)netbuffer)[i], 10));
-            doom_fprint(debugfile, " ");
+            doom_fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]);
         }
 
         doom_fprint(debugfile, "\n");
@@ -10344,9 +10571,7 @@ doom_boolean HGetPacket(void)
         if (debugfile)
         {
             /*fprintf(debugfile, "bad packet length %i\n", doomcom->datalength); */
-            doom_fprint(debugfile, "bad packet length ");
-            doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-            doom_fprint(debugfile, "\n");
+            doom_fprintf(debugfile, "bad packet length %i\n", doomcom->datalength);
         }
         return false;
     }
@@ -10381,24 +10606,14 @@ doom_boolean HGetPacket(void)
                 /*        doomcom->remotenode, */
                 /*        ExpandTics(netbuffer->starttic), */
                 /*        netbuffer->numtics, realretrans, doomcom->datalength); */
-                doom_fprint(debugfile, "get ");
-                doom_fprint(debugfile, doom_itoa(doomcom->remotenode, 10));
-                doom_fprint(debugfile, " = (");
-                doom_fprint(debugfile, doom_itoa(ExpandTics(netbuffer->starttic), 10));
-                doom_fprint(debugfile, " + ");
-                doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-                doom_fprint(debugfile, ", R ");
-                doom_fprint(debugfile, doom_itoa(realretrans, 10));
-                doom_fprint(debugfile, ")[");
-                doom_fprint(debugfile, doom_itoa(doomcom->datalength, 10));
-                doom_fprint(debugfile, "] ");
+                doom_fprintf(debugfile, "get %i = (%i + %i, R %i)[%i] ",
+                             doomcom->remotenode, ExpandTics(netbuffer->starttic),
+                             netbuffer->numtics, realretrans, doomcom->datalength);
             }
 
             for (i = 0; i < doomcom->datalength; i++)
             {
-                /*fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]); */
-                doom_fprint(debugfile, doom_itoa(((byte*)netbuffer)[i], 10));
-                doom_fprint(debugfile, " ");
+                doom_fprintf(debugfile, "%i ", ((byte*)netbuffer)[i]);
             }
             doom_fprint(debugfile, "\n");
         }
@@ -10460,9 +10675,7 @@ void GetPackets(void)
             if (debugfile)
             {
                 /*fprintf(debugfile, "retransmit from %i\n", resendto[netnode]); */
-                doom_fprint(debugfile, "retransmit from ");
-                doom_fprint(debugfile, doom_itoa(resendto[netnode], 10));
-                doom_fprint(debugfile, "\n");
+                doom_fprintf(debugfile, "retransmit from %i\n", resendto[netnode]);
             }
             resendcount[netnode] = RESENDCOUNT;
         }
@@ -10480,11 +10693,8 @@ void GetPackets(void)
                 /*fprintf(debugfile, */
                 /*        "out of order packet (%i + %i)\n", */
                 /*        realstart, netbuffer->numtics); */
-                doom_fprint(debugfile, "out of order packet (");
-                doom_fprint(debugfile, doom_itoa(realstart, 10));
-                doom_fprint(debugfile, " + ");
-                doom_fprint(debugfile, doom_itoa(netbuffer->numtics, 10));
-                doom_fprint(debugfile, ")\n");
+                doom_fprintf(debugfile, "out of order packet (%i + %i)\n",
+                             realstart, netbuffer->numtics);
             }
             continue;
         }
@@ -10498,13 +10708,8 @@ void GetPackets(void)
                 /*fprintf(debugfile, */
                 /*        "missed tics from %i (%i - %i)\n", */
                 /*        netnode, realstart, nettics[netnode]); */
-                doom_fprint(debugfile, "missed tics from ");
-                doom_fprint(debugfile, doom_itoa(netnode, 10));
-                doom_fprint(debugfile, " (");
-                doom_fprint(debugfile, doom_itoa(realstart, 10));
-                doom_fprint(debugfile, " - ");
-                doom_fprint(debugfile, doom_itoa(nettics[netnode], 10));
-                doom_fprint(debugfile, ")\n");
+                doom_fprintf(debugfile, "missed tics from %i (%i - %i)\n",
+                             netnode, realstart, nettics[netnode]);
             }
             remoteresend[netnode] = true;
             continue;
@@ -10747,15 +10952,8 @@ void D_CheckNetGame(void)
 
     /*doom_print("startskill %i  deathmatch: %i  startmap: %i  startepisode: %i\n", */
     /*       startskill, deathmatch, startmap, startepisode); */
-    doom_print("startskill ");
-    doom_print(doom_itoa(startskill, 10));
-    doom_print("  deathmatch: ");
-    doom_print(doom_itoa(deathmatch, 10));
-    doom_print("  startmap: ");
-    doom_print(doom_itoa(startmap, 10));
-    doom_print("  startepisode: ");
-    doom_print(doom_itoa(startepisode, 10));
-    doom_print("\n");
+    doom_printf("startskill %i  deathmatch: %i  startmap: %i  startepisode: %i\n",
+                startskill, deathmatch, startmap, startepisode);
 
     /* read values out of doomcom */
     ticdup = doomcom->ticdup;
@@ -10770,13 +10968,8 @@ void D_CheckNetGame(void)
 
     /*doom_print("player %i of %i (%i nodes)\n", */
     /*       consoleplayer + 1, doomcom->numplayers, doomcom->numnodes); */
-    doom_print("player ");
-    doom_print(doom_itoa(consoleplayer + 1, 10));
-    doom_print(" of ");
-    doom_print(doom_itoa(doomcom->numplayers, 10));
-    doom_print(" (");
-    doom_print(doom_itoa(doomcom->numnodes, 10));
-    doom_print(" nodes)\n");
+    doom_printf("player %i of %i (%i nodes)\n",
+                consoleplayer + 1, doomcom->numplayers, doomcom->numnodes);
 }
 
 
@@ -10861,13 +11054,8 @@ void TryRunTics(void)
         /*fprintf(debugfile, */
         /*        "=======real: %i  avail: %i  game: %i\n", */
         /*        realtics, availabletics, counts); */
-        doom_fprint(debugfile, "=======real: ");
-        doom_fprint(debugfile, doom_itoa(realtics, 10));
-        doom_fprint(debugfile, "  avail: ");
-        doom_fprint(debugfile, doom_itoa(availabletics, 10));
-        doom_fprint(debugfile, "  game: ");
-        doom_fprint(debugfile, doom_itoa(counts, 10));
-        doom_fprint(debugfile, "\n");
+        doom_fprintf(debugfile, "=======real: %i  avail: %i  game: %i\n",
+                     realtics, availabletics, counts);
     }
 
     if (!demoplayback)
@@ -11625,8 +11813,7 @@ void F_BunnyScroll(void)
     }
 
     /*doom_sprintf(name, "END%i", stage); */
-    doom_strcpy(name, "END");
-    doom_concat(name, doom_itoa(stage, 10));
+    doom_snprintf(name, (int)sizeof(name), "END%i", stage);
     V_DrawPatch((SCREENWIDTH - 13 * 8) / 2, (SCREENHEIGHT - 8 * 8) / 2, 0, W_CacheLumpName(name, PU_CACHE));
 }
 
@@ -12521,8 +12708,7 @@ void G_Ticker(void)
                 static char turbomessage[80];
                 extern char* player_names[4];
                 /*doom_sprintf(turbomessage, "%s is turbo!", player_names[i]); */
-                doom_strcpy(turbomessage, player_names[i]);
-                doom_concat(turbomessage, " is turbo!");
+                doom_snprintf(turbomessage, (int)sizeof(turbomessage), "%s is turbo!", player_names[i]);
                 players[consoleplayer].message = turbomessage;
             }
 
@@ -12534,11 +12720,9 @@ void G_Ticker(void)
                     /*I_Error("Error: consistency failure (%i should be %i)", */
                     /*        cmd->consistancy, consistancy[i][buf]); */
                     
-                    doom_strcpy(error_buf, "Error: consistency failure (");
-                    doom_concat(error_buf, doom_itoa(cmd->consistancy, 10));
-                    doom_concat(error_buf, " should be ");
-                    doom_concat(error_buf, doom_itoa(consistancy[i][buf], 10));
-                    doom_concat(error_buf, ")");
+                    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                  "Error: consistency failure (%i should be %i)",
+                                  cmd->consistancy, consistancy[i][buf]);
                     I_Error(error_buf);
                 }
                 if (players[i].mo)
@@ -12752,9 +12936,8 @@ void G_DeathMatchSpawnPlayer(int playernum)
     {
         /*I_Error("Error: Only %i deathmatch spots, 4 required", selections); */
         
-        doom_strcpy(error_buf, "Error: Only ");
-        doom_concat(error_buf, doom_itoa(selections, 10));
-        doom_concat(error_buf, " deathmatch spots, 4 required");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Only %i deathmatch spots, 4 required", selections);
         I_Error(error_buf);
     }
 
@@ -13037,8 +13220,7 @@ void G_DoLoadGame(void)
     /* skip the description field  */
     doom_memset(vcheck, 0, sizeof(vcheck));
     /*doom_sprintf(vcheck, "version %i", VERSION); */
-    doom_strcpy(vcheck, "version ");
-    doom_concat(vcheck, doom_itoa(VERSION, 10));
+    doom_snprintf(vcheck, (int)sizeof(vcheck), "version %i", VERSION);
     if (doom_strcmp((const char*)save_p, (const char*)vcheck))
         return;                                /* bad version  */
     save_p += VERSIONSIZE;
@@ -13105,9 +13287,7 @@ void G_DoSaveGame(void)
 #endif
     {
         /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", savegameslot); */
-        doom_strcpy(name, SAVEGAMENAME);
-        doom_concat(name, doom_itoa(savegameslot, 10));
-        doom_concat(name, ".dsg");
+        doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", savegameslot);
     }
     description = savedescription;
 
@@ -13117,8 +13297,7 @@ void G_DoSaveGame(void)
     save_p += SAVESTRINGSIZE;
     doom_memset(name2, 0, sizeof(name2));
     /*doom_sprintf(name2, "version %i", VERSION); */
-    doom_strcpy(name2, "version ");
-    doom_concat(name2, doom_itoa(VERSION, 10));
+    doom_snprintf(name2, (int)sizeof(name2), "version %i", VERSION);
     doom_memcpy(save_p, name2, VERSIONSIZE);
     save_p += VERSIONSIZE;
 
@@ -13347,8 +13526,7 @@ void G_RecordDemo(char* name)
     int maxsize;
 
     usergame = false;
-    doom_strcpy(demoname, name);
-    doom_concat(demoname, ".lmp");
+    doom_snprintf(demoname, (int)sizeof(demoname), "%s.lmp", name);
     maxsize = 0x20000;
     i = M_CheckParm("-maxdemo");
     if (i && i < myargc - 1)
@@ -13405,11 +13583,8 @@ void G_DoPlayDemo(void)
         demo_version != 109) /* Demos seem to run fine with version 109 */
     {
         /*doom_print("Demo is from a different game version! Demo Verson = %i, this version = %i\n", (int)demo_version, VERSION); */
-        doom_print("Demo is from a different game version! Demo Verson = ");
-        doom_print(doom_itoa((int)demo_version, 10));
-        doom_print(", this version = ");
-        doom_print(doom_itoa(VERSION, 10));
-        doom_print("\n");
+        doom_printf("Demo is from a different game version! Demo Verson = %d, this version = %d\n",
+                    (int)demo_version, VERSION);
         gameaction = ga_nothing;
         return;
     }
@@ -13475,11 +13650,9 @@ doom_boolean G_CheckDemoStatus(void)
         /*I_Error("Error: timed %i gametics in %i realtics", gametic */
         /*        , endtime - starttime); */
         
-        doom_strcpy(error_buf, "Error: timed ");
-        doom_concat(error_buf, doom_itoa(gametic, 10));
-        doom_concat(error_buf, " gametics in ");
-        doom_concat(error_buf, doom_itoa(endtime - starttime, 10));
-        doom_concat(error_buf, " realtics");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: timed %i gametics in %i realtics",
+                      gametic, endtime - starttime);
         I_Error(error_buf);
     }
 
@@ -13510,9 +13683,8 @@ doom_boolean G_CheckDemoStatus(void)
         demorecording = false;
         /*I_Error("Error: Demo %s recorded", demoname); */
         
-        doom_strcpy(error_buf, "Error: Demo ");
-        doom_concat(error_buf, demoname);
-        doom_concat(error_buf, " recorded");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Demo %s recorded", demoname);
         I_Error(error_buf);
     }
 
@@ -14170,10 +14342,7 @@ void HU_Init(void)
     {
         /*if (j == 40) __debugbreak(); */
         /*doom_sprintf(buffer, "STCFN%.3d", j++); */
-        doom_strcpy(buffer, "STCFN");
-        if (j < 100) doom_concat(buffer, "0");
-        if (j < 10) doom_concat(buffer, "0");
-        doom_concat(buffer, doom_itoa(j++, 10));
+        doom_snprintf(buffer, (int)sizeof(buffer), "STCFN%.3d", j++);
         hu_font[i] = (patch_t*)W_CacheLumpName(buffer, PU_STATIC);
     }
 }
@@ -14576,18 +14745,14 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT = doom_atoi(myargv[p + 1]);
-        doom_print("using alternate port ");
-        doom_print(doom_itoa(DOOMPORT, 10));
-        doom_print("\n");
+        doom_printf("using alternate port %i\n", DOOMPORT);
     }
 
     p = M_CheckParm("-sendport");
     if (p && p < myargc - 1)
     {
         DOOMPORT_SEND = doom_atoi(myargv[p + 1]);
-        doom_print("using alternate send port ");
-        doom_print(doom_itoa(DOOMPORT_SEND, 10));
-        doom_print("\n");
+        doom_printf("using alternate send port %i\n", DOOMPORT_SEND);
     }
 
     /* parse network game options, */
@@ -14757,8 +14922,7 @@ void* getsfx(char* sfxname, int* len)
     /* Get the sound data from the WAD, allocate lump */
     /*  in zone memory. */
     /*doom_sprintf(name, "ds%s", sfxname); */
-    doom_strcpy(name, "ds");
-    doom_concat(name, sfxname);
+    doom_snprintf(name, (int)sizeof(name), "ds%s", sfxname);
 
     /* Now, there is a severe problem with the */
     /*  sound handling, in it is not (yet/anymore) */
@@ -14957,11 +15121,7 @@ void I_SetChannels()
 #if 0
     for (i = -128; i < 128; i++)
     {
-        doom_print("steptablemid[");
-        doom_print(doom_itoa(i, 10));
-        doom_print("] = ");
-        doom_print(doom_itoa((int)(pow(2.0, (i / 64.0)) * 65536.0), 10));
-        doom_print(";\n");
+        doom_printf("steptablemid[%i] = %i;\n", i, (int)(pow(2.0, (i / 64.0)) * 65536.0));
         /*steptablemid[i] = (int)(pow(2.0, (i / 64.0)) * 65536.0); */
     }
 #endif
@@ -15265,8 +15425,7 @@ int I_GetSfxLumpNum(sfxinfo_t* sfx)
 {
     char namebuf[9];
     /*doom_sprintf(namebuf, "ds%s", sfx->name); */
-    doom_strcpy(namebuf, "ds");
-    doom_concat(namebuf, sfx->name);
+    doom_snprintf(namebuf, (int)sizeof(namebuf), "ds%s", sfx->name);
     return W_GetNumForName(namebuf);
 }
 
@@ -21518,9 +21677,7 @@ void M_ReadSaveStrings(void)
 #endif
         {
             /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", i); */
-            doom_strcpy(name, SAVEGAMENAME);
-            doom_concat(name, doom_itoa(i, 10));
-            doom_concat(name, ".dsg");
+            doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", i);
         }
 
         handle = doom_open(name, "r");
@@ -21586,9 +21743,7 @@ void M_LoadSelect(int choice)
 #endif
     {
         /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", choice); */
-        doom_strcpy(name, SAVEGAMENAME);
-        doom_concat(name, doom_itoa(choice, 10));
-        doom_concat(name, ".dsg");
+        doom_snprintf(name, (int)sizeof(name), SAVEGAMENAME"%d.dsg", choice);
     }
     G_LoadGame(name);
     M_ClearMenus();
@@ -21714,10 +21869,7 @@ void M_QuickSave(void)
         quickSaveSlot = -2;        /* means to pick a slot now */
         return;
     }
-    /*doom_sprintf(tempstring, QSPROMPT, savegamestrings[quickSaveSlot]); */
-    doom_strcpy(tempstring, QSPROMPT_1);
-    doom_concat(tempstring, savegamestrings[quickSaveSlot]);
-    doom_strcpy(tempstring, QSPROMPT_2);
+    doom_snprintf(tempstring, (int)sizeof(tempstring), QSPROMPT, savegamestrings[quickSaveSlot]);
     M_StartMessage(tempstring, M_QuickSaveResponse, true);
 }
 
@@ -21748,10 +21900,7 @@ void M_QuickLoad(void)
         M_StartMessage(QSAVESPOT, 0, false);
         return;
     }
-    /*doom_sprintf(tempstring, QLPROMPT, savegamestrings[quickSaveSlot]); */
-    doom_strcpy(tempstring, QLPROMPT_1);
-    doom_concat(tempstring, savegamestrings[quickSaveSlot]);
-    doom_strcpy(tempstring, QLPROMPT_2);
+    doom_snprintf(tempstring, (int)sizeof(tempstring), QLPROMPT, savegamestrings[quickSaveSlot]);
     M_StartMessage(tempstring, M_QuickLoadResponse, true);
 }
 
@@ -22146,15 +22295,11 @@ void M_QuitDOOM(int choice)
     /*  or one at random, between 1 and maximum number. */
     if (language != english)
     {
-        /*doom_sprintf(endstring, "%s\n\n"DOSY, endmsg[0]); */
-        doom_strcpy(endstring, endmsg[0]);
-        doom_concat(endstring, "\n\n" DOSY);
+        doom_snprintf(endstring, (int)sizeof(endstring), "%s\n\n" DOSY, endmsg[0]);
     }
     else
     {
-        /*doom_sprintf(endstring, "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]); */
-        doom_strcpy(endstring, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
-        doom_concat(endstring, "\n\n" DOSY);
+        doom_snprintf(endstring, (int)sizeof(endstring), "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
     }
 
     M_StartMessage(endstring, M_QuitResponse, true);
@@ -23181,10 +23326,8 @@ int M_ReadFile(char const* name, byte** buffer)
     handle = doom_open(name, "rb");
     if (handle == 0)
     {
-        /*I_Error("Error: Couldn't read file %s", name); */
-        
-        doom_strcpy(error_buf, "Error: Couldn't read file ");
-        doom_concat(error_buf, name);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Couldn't read file %s", name);
         I_Error(error_buf);
     }
     doom_seek(handle, 0, DOOM_SEEK_END);
@@ -23196,10 +23339,8 @@ int M_ReadFile(char const* name, byte** buffer)
 
     if (count < length)
     {
-        /*I_Error("Error: Couldn't read file %s", name); */
-        
-        doom_strcpy(error_buf, "Error: Couldn't read file ");
-        doom_concat(error_buf, name);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Couldn't read file %s", name);
         I_Error(error_buf);
     }
 
@@ -23227,20 +23368,12 @@ void M_SaveDefaults(void)
             && defaults[i].defaultvalue < 0xfff)
         {
             v = *defaults[i].location;
-            /*fprintf(f, "%s\t\t%i\n", defaults[i].name, v); */
-            doom_fprint(f, defaults[i].name);
-            doom_fprint(f, "\t\t");
-            doom_fprint(f, doom_itoa(v, 10));
-            doom_fprint(f, "\n");
+            doom_fprintf(f, "%s\t\t%i\n", defaults[i].name, v);
         }
         else
         {
-            /*fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name, */
-            /*        *(char**)(defaults[i].text_location)); */
-            doom_fprint(f, defaults[i].name);
-            doom_fprint(f, "\t\t\"");
-            doom_fprint(f, *(char**)(defaults[i].text_location));
-            doom_fprint(f, "\"\n");
+            doom_fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name,
+                         *(char**)(defaults[i].text_location));
         }
     }
 
@@ -23277,10 +23410,7 @@ void M_LoadDefaults(void)
     if (i && i < myargc - 1)
     {
         defaultfile = myargv[i + 1];
-        /*doom_print("        default file: %s\n", defaultfile); */
-        doom_print("        default file: ");
-        doom_print(defaultfile);
-        doom_print("\n");
+        doom_printf("        default file: %s\n", defaultfile);
     }
     else
         defaultfile = basedefault;
@@ -26768,8 +26898,8 @@ P_GiveAmmo
     {
         /*I_Error ("P_GiveAmmo: bad type %i", ammo); */
         
-        doom_strcpy(error_buf, "P_GiveAmmo: bad type ");
-        doom_concat(error_buf, doom_itoa(ammo, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "P_GiveAmmo: bad type %i", ammo);
         I_Error(error_buf);
     }
                 
@@ -30609,13 +30739,9 @@ void P_SpawnMapThing(mapthing_t* mthing)
         /*        mthing->x, mthing->y); */
         
         
-        doom_strcpy(error_buf, "Error: P_SpawnMapThing: Unknown type ");
-        doom_concat(error_buf, doom_itoa(mthing->type, 10));
-        doom_concat(error_buf, " at (");
-        doom_concat(error_buf, doom_itoa(mthing->x, 10));
-        doom_concat(error_buf, ", ");
-        doom_concat(error_buf, doom_itoa(mthing->y, 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: P_SpawnMapThing: Unknown type %i at (%i, %i)",
+                      mthing->type, mthing->x, mthing->y);
         I_Error(error_buf);
     }
 
@@ -32101,9 +32227,8 @@ void P_UnArchiveThinkers(void)
             {
                 /*I_Error("Error: Unknown tclass %i in savegame", tclass); */
                 
-                doom_strcpy(error_buf, "Error: Unknown tclass ");
-                doom_concat(error_buf, doom_itoa(tclass, 10));
-                doom_concat(error_buf, " in savegame");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: Unknown tclass %i in savegame", tclass);
                 I_Error(error_buf);
             }
         }
@@ -32365,9 +32490,8 @@ void P_UnArchiveSpecials(void)
                 /*I_Error("Error: P_UnarchiveSpecials:Unknown tclass %i " */
                 /*        "in savegame", tclass); */
                 
-                doom_strcpy(error_buf, "Error: P_UnarchiveSpecials:Unknown tclass ");
-                doom_concat(error_buf, doom_itoa(tclass, 10));
-                doom_concat(error_buf, " in savegame");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: P_UnarchiveSpecials:Unknown tclass %i in savegame", tclass);
                 I_Error(error_buf);
             }
         }
@@ -32930,17 +33054,9 @@ void P_SetupLevel(int episode, int map, int playermask, skill_t skill)
     if (gamemode == commercial)
     {
         if (map < 10)
-        {
-            /*doom_sprintf(lumpname, "map0%i", map); */
-            doom_strcpy(lumpname, "map0");
-            doom_concat(lumpname, doom_itoa(map, 10));
-        }
+            doom_snprintf(lumpname, (int)sizeof(lumpname), "map0%i", map);
         else
-        {
-            /*doom_sprintf(lumpname, "map%i", map); */
-            doom_strcpy(lumpname, "map");
-            doom_concat(lumpname, doom_itoa(map, 10));
-        }
+            doom_snprintf(lumpname, (int)sizeof(lumpname), "map%i", map);
     }
     else
     {
@@ -33119,10 +33235,8 @@ doom_boolean P_CrossSubsector(int num)
         /*        num, */
         /*        numsubsectors); */
         
-        doom_strcpy(error_buf, "Error: P_CrossSubsector: ss ");
-        doom_concat(error_buf, doom_itoa(num, 10));
-        doom_concat(error_buf, " with numss = ");
-        doom_concat(error_buf, doom_itoa(numsubsectors, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: P_CrossSubsector: ss %i with numss = %i", num, numsubsectors);
         I_Error(error_buf);
     }
 #endif
@@ -33447,10 +33561,9 @@ void P_InitPicAnims(void)
             /*        animdefs[i].startname, */
             /*        animdefs[i].endname); */
             
-            doom_strcpy(error_buf, "Error: P_InitPicAnims: bad cycle from ");
-            doom_concat(error_buf, animdefs[i].startname);
-            doom_concat(error_buf, " to ");
-            doom_concat(error_buf, animdefs[i].endname);
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: P_InitPicAnims: bad cycle from %s to %s",
+                          animdefs[i].startname, animdefs[i].endname);
             I_Error(error_buf);
         }
 
@@ -34298,8 +34411,9 @@ void P_PlayerInSpecialSector(player_t* player)
             /*        sector->special); */
             
             
-            doom_strcpy(error_buf, "Error: P_PlayerInSpecialSector: unknown special ");
-            doom_concat(error_buf, doom_itoa(sector->special, 10));
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: P_PlayerInSpecialSector: unknown special %i",
+                          sector->special);
             I_Error(error_buf);
             break;
         }
@@ -36126,10 +36240,8 @@ void R_Subsector(int num)
         /*        numsubsectors); */
 
         
-        doom_strcpy(error_buf, "Error: R_Subsector: ss ");
-        doom_concat(error_buf, doom_itoa(num, 10));
-        doom_concat(error_buf, " with numss = ");
-        doom_concat(error_buf, doom_itoa(numsubsectors, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_Subsector: ss %i with numss = %i", num, numsubsectors);
         I_Error(error_buf);
     }
 #endif
@@ -36498,9 +36610,8 @@ void R_GenerateLookup(int texnum)
                 /*I_Error("Error: R_GenerateLookup: texture %i is >64k", */
                 /*        texnum); */
                 
-                doom_strcpy(error_buf, "Error: R_GenerateLookup: texture ");
-                doom_concat(error_buf, doom_itoa(texnum, 10));
-                doom_concat(error_buf, " is >64k");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: R_GenerateLookup: texture %i is >64k", texnum);
                 I_Error(error_buf);
             }
 
@@ -36674,8 +36785,8 @@ void R_InitTextures(void)
                 /*I_Error("Error: R_InitTextures: Missing patch in texture %s", */
                 /*        texture->name); */
                 
-                doom_strcpy(error_buf, "Error: R_InitTextures: Missing patch in texture ");
-                doom_concat(error_buf, texture->name);
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: R_InitTextures: Missing patch in texture %.8s", texture->name);
                 I_Error(error_buf);
             }
         }
@@ -36814,9 +36925,8 @@ int R_FlatNumForName(char* name)
         doom_memcpy(namet, name, 8);
         /*I_Error("Error: R_FlatNumForName: %s not found", namet); */
         
-        doom_strcpy(error_buf, "Error: R_FlatNumForName: ");
-        doom_concat(error_buf, namet);
-        doom_concat(error_buf, " not found");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_FlatNumForName: %s not found", namet);
         I_Error(error_buf);
     }
     return i - firstflat;
@@ -36860,9 +36970,8 @@ int R_TextureNumForName(char* name)
         /*I_Error("Error: R_TextureNumForName: %s not found", */
         /*        name); */
         
-        doom_strcpy(error_buf, "Error: R_TextureNumForName: ");
-        doom_concat(error_buf, name);
-        doom_concat(error_buf, " not found");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_TextureNumForName: %s not found", name);
         I_Error(error_buf);
     }
     return i;
@@ -37075,12 +37184,8 @@ void R_DrawColumn(void)
     {
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -37132,12 +37237,8 @@ void R_DrawColumnLow(void)
     {
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -37203,12 +37304,8 @@ void R_DrawFuzzColumn(void)
         /*I_Error("Error: R_DrawFuzzColumn: %i to %i at %i", */
         /*        dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawFuzzColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawFuzzColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif
@@ -37270,12 +37367,8 @@ void R_DrawTranslatedColumn(void)
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", */
         /*        dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -37386,12 +37479,8 @@ void R_DrawSpan(void)
         /*I_Error("Error: R_DrawSpan: %i to %i at %i", */
         /*        ds_x1, ds_x2, ds_y); */
         
-        doom_strcpy(error_buf, "Error: R_DrawSpan: ");
-        doom_concat(error_buf, doom_itoa(ds_x1, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(ds_x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(ds_y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawSpan: %i to %i at %i", ds_x1, ds_x2, ds_y);
         I_Error(error_buf);
     }
 #endif 
@@ -37442,12 +37531,8 @@ void R_DrawSpanLow(void)
         /*        ds_x1, ds_x2, ds_y); */
         
         
-        doom_strcpy(error_buf, "Error: R_DrawSpan: ");
-        doom_concat(error_buf, doom_itoa(ds_x1, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(ds_x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(ds_y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawSpan: %i to %i at %i", ds_x1, ds_x2, ds_y);
         I_Error(error_buf);
     }
 #endif 
@@ -38482,12 +38567,8 @@ void R_MapPlane(int y, int x1, int x2)
     {
         /*I_Error("Error: R_MapPlane: %i, %i at %i", x1, x2, y); */
         
-        doom_strcpy(error_buf, "Error: R_MapPlane: ");
-        doom_concat(error_buf, doom_itoa(x1, 10));
-        doom_concat(error_buf, ", ");
-        doom_concat(error_buf, doom_itoa(x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_MapPlane: %i, %i at %i", x1, x2, y);
         I_Error(error_buf);
     }
 #endif
@@ -38714,9 +38795,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: drawsegs overflow (%i)", */
         /*        ds_p - drawsegs); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: drawsegs overflow (");
-        doom_concat(error_buf, doom_itoa((int)(ds_p - drawsegs), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: drawsegs overflow (%i)", (int)(ds_p - drawsegs));
         I_Error(error_buf);
     }
 
@@ -38725,9 +38805,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: visplane overflow (%i)", */
         /*        lastvisplane - visplanes); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: visplane overflow (");
-        doom_concat(error_buf, doom_itoa((int)(lastvisplane - visplanes), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: visplane overflow (%i)", (int)(lastvisplane - visplanes));
         I_Error(error_buf);
     }
 
@@ -38736,9 +38815,8 @@ void R_DrawPlanes(void)
         /*I_Error("Error: R_DrawPlanes: opening overflow (%i)", */
         /*        lastopening - openings); */
         
-        doom_strcpy(error_buf, "Error: R_DrawPlanes: opening overflow (");
-        doom_concat(error_buf, doom_itoa((int)(lastopening - openings), 10));
-        doom_concat(error_buf, ")");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawPlanes: opening overflow (%i)", (int)(lastopening - openings));
         I_Error(error_buf);
     }
 #endif
@@ -39143,10 +39221,8 @@ void R_StoreWallRange(int start, int stop)
     {
         /*I_Error("Error: Bad R_RenderWallRange: %i to %i", start, stop); */
         
-        doom_strcpy(error_buf, "Error: Bad R_RenderWallRange: ");
-        doom_concat(error_buf, doom_itoa(start, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(stop, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Bad R_RenderWallRange: %i to %i", start, stop);
         I_Error(error_buf);
     }
 #endif
@@ -39578,8 +39654,8 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
     {
         /*I_Error("Error: R_InstallSpriteLump: " */
         /*        "Bad frame characters in lump %i", lump); */
-        doom_strcpy(error_buf, "Error: R_InstallSpriteLump: Bad frame characters in lump ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InstallSpriteLump: Bad frame characters in lump %i", lump);
         I_Error(error_buf);
     }
 
@@ -39593,11 +39669,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         {
             /*I_Error("Error: R_InitSprites: Sprite %s frame %c has " */
             /*        "multip rot=0 lump", spritename, 'A' + frame); */
-            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-            doom_concat(error_buf, spritename);
-            doom_concat(error_buf, " frame ");
-            doom_concat(error_buf, doom_ctoa('A' + frame));
-            doom_concat(error_buf, " has multip rot=0 lump");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: R_InitSprites: Sprite %s frame %c has multip rot=0 lump",
+                          spritename, 'A' + frame);
             I_Error(error_buf);
         }
 
@@ -39605,11 +39679,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         {
             /*I_Error("Error: R_InitSprites: Sprite %s frame %c has rotations " */
             /*        "and a rot=0 lump", spritename, 'A' + frame); */
-            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-            doom_concat(error_buf, spritename);
-            doom_concat(error_buf, " frame ");
-            doom_concat(error_buf, doom_ctoa('A' + frame));
-            doom_concat(error_buf, " has rotations ");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: R_InitSprites: Sprite %s frame %c has rotations ",
+                          spritename, 'A' + frame);
             I_Error(error_buf);
         }
 
@@ -39627,11 +39699,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
     {
         /*I_Error("Error: R_InitSprites: Sprite %s frame %c has rotations " */
         /*        "and a rot=0 lump", spritename, 'A' + frame); */
-        doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-        doom_concat(error_buf, spritename);
-        doom_concat(error_buf, " frame ");
-        doom_concat(error_buf, doom_ctoa('A' + frame));
-        doom_concat(error_buf, " has rotations ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InitSprites: Sprite %s frame %c has rotations ",
+                      spritename, 'A' + frame);
         I_Error(error_buf);
     }
 
@@ -39644,13 +39714,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         /*I_Error("Error: R_InitSprites: Sprite %s : %c : %c " */
         /*        "has two lumps mapped to it", */
         /*        spritename, 'A' + frame, '1' + rotation); */
-        doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-        doom_concat(error_buf, spritename);
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_ctoa('A' + frame));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_ctoa('1' + rotation));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InitSprites: Sprite %s : %c : %c ",
+                      spritename, 'A' + frame, '1' + rotation);
         I_Error(error_buf);
     }
 
@@ -39755,10 +39821,9 @@ void R_InitSpriteDefs(char** namelist)
                     /* no rotations were found for that frame at all */
                     /*I_Error("Error: R_InitSprites: No patches found " */
                     /*        "for %s frame %c", namelist[i], frame + 'A'); */
-                    doom_strcpy(error_buf, "Error: R_InitSprites: No patches found for ");
-                    doom_concat(error_buf, namelist[i]);
-                    doom_concat(error_buf, " frame ");
-                    doom_concat(error_buf, doom_ctoa(frame + 'A'));
+                    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                  "Error: R_InitSprites: No patches found for %s frame %c",
+                                  namelist[i], frame + 'A');
                     I_Error(error_buf);
                     break;
                 }
@@ -39775,11 +39840,9 @@ void R_InitSpriteDefs(char** namelist)
                             /*I_Error("Error: R_InitSprites: Sprite %s frame %c " */
                             /*        "is missing rotations", */
                             /*        namelist[i], frame + 'A'); */
-                            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-                            doom_concat(error_buf, namelist[i]);
-                            doom_concat(error_buf, " frame ");
-                            doom_concat(error_buf, doom_ctoa(frame + 'A'));
-                            doom_concat(error_buf, " is missing rotations");
+                            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                          "Error: R_InitSprites: Sprite %s frame %c is missing rotations",
+                                          namelist[i], frame + 'A');
                             I_Error(error_buf);
                         }
                     break;
@@ -40007,9 +40070,8 @@ void R_ProjectSprite(mobj_t* thing)
         /*I_Error("Error: R_ProjectSprite: invalid sprite number %i ", */
         /*        thing->sprite); */
         
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite number ");
-        doom_concat(error_buf, doom_itoa(thing->sprite, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite number %i ", thing->sprite);
         I_Error(error_buf);
     }
 #endif
@@ -40020,11 +40082,9 @@ void R_ProjectSprite(mobj_t* thing)
         /*I_Error("Error: R_ProjectSprite: invalid sprite frame %i : %i ", */
         /*        thing->sprite, thing->frame); */
         
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite frame ");
-        doom_concat(error_buf, doom_itoa(thing->sprite, 10));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_itoa(thing->frame, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite frame %i : %i ",
+                      thing->sprite, thing->frame);
         I_Error(error_buf);
     }
 #endif
@@ -40173,9 +40233,8 @@ void R_DrawPSprite(pspdef_t* psp)
     {
         /*I_Error("Error: R_ProjectSprite: invalid sprite number %i ", */
         /*        psp->state->sprite); */
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite number ");
-        doom_concat(error_buf, doom_itoa(psp->state->sprite, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite number %i ", psp->state->sprite);
         I_Error(error_buf);
     }
 #endif
@@ -40185,11 +40244,9 @@ void R_DrawPSprite(pspdef_t* psp)
     {
         /*I_Error("Error: R_ProjectSprite: invalid sprite frame %i : %i ", */
         /*        psp->state->sprite, psp->state->frame); */
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite frame ");
-        doom_concat(error_buf, doom_itoa(psp->state->sprite, 10));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_itoa(psp->state->frame, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite frame %i : %i ",
+                      psp->state->sprite, psp->state->frame);
         I_Error(error_buf);
     }
 #endif
@@ -40597,9 +40654,7 @@ void S_Init(int sfxVolume, int musicVolume)
     int i;
 
     /*doom_print("S_Init: default sfx volume %d\n", sfxVolume); */
-    doom_print("S_Init: default sfx volume ");
-    doom_print(doom_itoa(sfxVolume, 10));
-    doom_print("\n");
+    doom_printf("S_Init: default sfx volume %d\n", sfxVolume);
 
     /* Whatever these did with DMX, these are rather dummies now. */
     I_SetChannels();
@@ -40696,8 +40751,8 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
     if (sfx_id < 1 || sfx_id > NUMSFX)
     {
         /*I_Error("Error: Bad sfx #: %d", sfx_id); */
-        doom_strcpy(error_buf, "Error: Bad sfx #: ");
-        doom_concat(error_buf, doom_itoa(sfx_id, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Bad sfx #: %i", sfx_id);
         I_Error(error_buf);
     }
 
@@ -40941,8 +40996,8 @@ void S_SetMusicVolume(int volume)
     {
         /*I_Error("Error: Attempt to set music volume at %d", */
         /*        volume); */
-        doom_strcpy(error_buf, "Error: Attempt to set music volume at ");
-        doom_concat(error_buf, doom_itoa(volume, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Attempt to set music volume at %d", volume);
         I_Error(error_buf);
     }
 
@@ -40957,8 +41012,8 @@ void S_SetSfxVolume(int volume)
     if (volume < 0 || volume > 127)
     {
         /*I_Error("Error: Attempt to set sfx volume at %d", volume); */
-        doom_strcpy(error_buf, "Error: Attempt to set sfx volume at ");
-        doom_concat(error_buf, doom_itoa(volume, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Attempt to set sfx volume at %d", volume);
         I_Error(error_buf);
     }
 
@@ -40984,8 +41039,8 @@ void S_ChangeMusic(int musicnum, int looping)
         || (musicnum >= NUMMUSIC))
     {
         /*I_Error("Error: Bad music number %d", musicnum); */
-        doom_strcpy(error_buf, "Error: Bad music number ");
-        doom_concat(error_buf, doom_itoa(musicnum, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: Bad music number %i", musicnum);
         I_Error(error_buf);
     }
     else
@@ -41001,8 +41056,7 @@ void S_ChangeMusic(int musicnum, int looping)
     if (!music->lumpnum)
     {
         /*doom_sprintf(namebuf, "d_%s", music->name); */
-        doom_strcpy(namebuf, "d_");
-        doom_concat(namebuf, music->name);
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "d_%s", music->name);
         music->lumpnum = W_GetNumForName(namebuf);
     }
 
@@ -42061,13 +42115,10 @@ doom_boolean ST_Responder(event_t* ev)
                 /*        players[consoleplayer].mo->angle, */
                 /*        players[consoleplayer].mo->x, */
                 /*        players[consoleplayer].mo->y); */
-                doom_strcpy(buf, "ang=0x");
-                doom_concat(buf, doom_itoa(players[consoleplayer].mo->angle, 16));
-                doom_concat(buf, ";x,y=(0x");
-                doom_concat(buf, doom_itoa(players[consoleplayer].mo->x, 16));
-                doom_concat(buf, ",0x");
-                doom_concat(buf, doom_itoa(players[consoleplayer].mo->y, 16));
-                doom_concat(buf, ")");
+                doom_snprintf(buf, (int)sizeof(buf), "ang=0x%x;x,y=(0x%x,0x%x)",
+                              players[consoleplayer].mo->angle,
+                              players[consoleplayer].mo->x,
+                              players[consoleplayer].mo->y);
                 plyr->message = buf;
             }
         }
@@ -42515,14 +42566,10 @@ void ST_loadGraphics(void)
     /* Load the numbers, tall and short */
     for (i = 0; i < 10; i++)
     {
-        /*doom_sprintf(namebuf, "STTNUM%d", i); */
-        doom_strcpy(namebuf, "STTNUM");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STTNUM%d", i);
         tallnum[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
 
-        /*doom_sprintf(namebuf, "STYSNUM%d", i); */
-        doom_strcpy(namebuf, "STYSNUM");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STYSNUM%d", i);
         shortnum[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
     }
 
@@ -42533,9 +42580,7 @@ void ST_loadGraphics(void)
     /* key cards */
     for (i = 0; i < NUMCARDS; i++)
     {
-        /*doom_sprintf(namebuf, "STKEYS%d", i); */
-        doom_strcpy(namebuf, "STKEYS");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STKEYS%d", i);
         keys[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
     }
 
@@ -42545,9 +42590,7 @@ void ST_loadGraphics(void)
     /* arms ownership widgets */
     for (i = 0; i < 6; i++)
     {
-        /*doom_sprintf(namebuf, "STGNUM%d", i + 2); */
-        doom_strcpy(namebuf, "STGNUM");
-        doom_concat(namebuf, doom_itoa(i + 2, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STGNUM%d", i + 2);
 
         /* gray # */
         arms[i][0] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
@@ -42557,9 +42600,7 @@ void ST_loadGraphics(void)
     }
 
     /* face backgrounds for different color players */
-    /*doom_sprintf(namebuf, "STFB%d", consoleplayer); */
-    doom_strcpy(namebuf, "STFB");
-    doom_concat(namebuf, doom_itoa(consoleplayer, 10));
+    doom_snprintf(namebuf, (int)sizeof(namebuf), "STFB%d", consoleplayer);
     faceback = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
 
     /* status bar background bits */
@@ -42571,33 +42612,18 @@ void ST_loadGraphics(void)
     {
         for (j = 0; j < ST_NUMSTRAIGHTFACES; j++)
         {
-            /*doom_sprintf(namebuf, "STFST%d%d", i, j); */
-            doom_strcpy(namebuf, "STFST");
-            doom_concat(namebuf, doom_itoa(i, 10));
-            doom_concat(namebuf, doom_itoa(j, 10));
+            doom_snprintf(namebuf, (int)sizeof(namebuf), "STFST%d%d", i, j);
             faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
         }
-        /*doom_sprintf(namebuf, "STFTR%d0", i);        // turn right */
-        doom_strcpy(namebuf, "STFTR");
-        doom_concat(namebuf, doom_itoa(i, 10));
-        doom_concat(namebuf, "0");
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STFTR%d0", i);
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        /*doom_sprintf(namebuf, "STFTL%d0", i);        // turn left */
-        doom_strcpy(namebuf, "STFTL");
-        doom_concat(namebuf, doom_itoa(i, 10));
-        doom_concat(namebuf, "0");
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STFTL%d0", i);
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        /*doom_sprintf(namebuf, "STFOUCH%d", i);        // ouch! */
-        doom_strcpy(namebuf, "STFOUCH");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STFOUCH%d", i);
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        /*doom_sprintf(namebuf, "STFEVL%d", i);        // evil grin ;) */
-        doom_strcpy(namebuf, "STFEVL");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STFEVL%d", i);
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        /*doom_sprintf(namebuf, "STFKILL%d", i);        // pissed off */
-        doom_strcpy(namebuf, "STFKILL");
-        doom_concat(namebuf, doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "STFKILL%d", i);
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
     }
     faces[facenum++] = W_CacheLumpName("STFGOD0", PU_STATIC);
@@ -45112,11 +45138,7 @@ void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch at ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch at %i,%i exceeds LFB\n", x, y);
         /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;
@@ -45179,11 +45201,7 @@ void V_DrawPatchFlipped(int x, int y, int scrn, patch_t* patch)
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch origin %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch origin ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch origin %i,%i exceeds LFB\n", x, y);
         I_Error("Error: Bad V_DrawPatch in V_DrawPatchFlipped");
     }
 #endif 
@@ -45239,11 +45257,7 @@ void V_DrawPatchRectDirect(int x, int y, int scrn, patch_t* patch, int src_x, in
         || (unsigned)scrn > 4)
     {
         /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
-        doom_print("Patch at ");
-        doom_print(doom_itoa(x, 10));
-        doom_print(",");
-        doom_print(doom_itoa(y, 10));
-        doom_print(" exceeds LFB\n");
+        doom_printf("Patch at %i,%i exceeds LFB\n", x, y);
         /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;
@@ -45409,10 +45423,8 @@ void ExtractFileBase(char* path, char* dest)
     {
         if (++length == 9)
         {
-            /*I_Error("Error: Filename base of %s >8 chars", path); */
-            doom_strcpy(error_buf, "Error: Filename base of ");
-            doom_concat(error_buf, path);
-            doom_concat(error_buf, " >8 chars");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: Filename base of %s >8 chars", path);
             I_Error(error_buf);
         }
 
@@ -45462,17 +45474,11 @@ void W_AddFile(char* filename)
 
     if ((handle = doom_open(filename, "rb")) == 0)
     {
-        /*doom_print(" couldn't open %s\n", filename); */
-        doom_print(" couldn't open ");
-        doom_print(filename);
-        doom_print("\n");
+        doom_printf(" couldn't open %s\n", filename);
         return;
     }
 
-    /*doom_print(" adding %s\n", filename); */
-    doom_print(" adding ");
-    doom_print(filename);
-    doom_print("\n");
+    doom_printf(" adding %s\n", filename);
     startlump = numlumps;
 
     if (doom_strcasecmp(filename + doom_strlen(filename) - 3, "wad"))
@@ -45496,11 +45502,8 @@ void W_AddFile(char* filename)
             /* Homebrew levels? */
             if (doom_strncmp(header.identification, "PWAD", 4))
             {
-                /*I_Error("Error: Wad file %s doesn't have IWAD " */
-                /*        "or PWAD id\n", filename); */
-                doom_strcpy(error_buf, "Error: Wad file ");
-                doom_concat(error_buf, filename);
-                doom_concat(error_buf, " doesn't have IWAD or PWAD id\n");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: Wad file %s doesn't have IWAD or PWAD id\n", filename);
                 I_Error(error_buf);
             }
 
@@ -45565,9 +45568,8 @@ void W_Reload(void)
 
     if ((handle = doom_open(reloadname, "rb")) == 0)
     {
-        /*I_Error("Error: W_Reload: couldn't open %s", reloadname); */
-        doom_strcpy(error_buf, "Error: W_Reload: couldn't open ");
-        doom_concat(error_buf, reloadname);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_Reload: couldn't open %s", reloadname);
         I_Error(error_buf);
     }
 
@@ -45727,10 +45729,8 @@ int W_GetNumForName(char* name)
         }
         if (i == -1)
         {
-            /*I_Error("Error: W_GetNumForName, %s not found!", name); */
-            doom_strcpy(error_buf, "Error: W_GetNumForName, ");
-            doom_concat(error_buf, name);
-            doom_concat(error_buf, " not found!");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: W_GetNumForName, %s not found!", name);
             I_Error(error_buf);
         }
     }
@@ -45747,10 +45747,8 @@ int W_LumpLength(int lump)
 {
     if (lump >= numlumps)
     {
-        /*I_Error("Error: W_LumpLength: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_LumpLength: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlumps");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_LumpLength: %i >= numlumps", lump);
         I_Error(error_buf);
     }
 
@@ -45771,10 +45769,8 @@ void W_ReadLump(int lump, void* dest)
 
     if (lump >= numlumps)
     {
-        /*I_Error("Error: W_ReadLump: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_ReadLump: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlump");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_ReadLump: %i >= numlump", lump);
         I_Error(error_buf);
     }
 
@@ -45787,9 +45783,8 @@ void W_ReadLump(int lump, void* dest)
         /* reloadable file, so use open / read / close */
         if ((handle = doom_open(reloadname, "rb")) == 0)
         {
-            /*I_Error("Error: W_ReadLump: couldn't open %s", reloadname); */
-            doom_strcpy(error_buf, "Error: W_ReadLump: couldn't open ");
-            doom_concat(error_buf, reloadname);
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: W_ReadLump: couldn't open %s", reloadname);
             I_Error(error_buf);
         }
     }
@@ -45801,14 +45796,9 @@ void W_ReadLump(int lump, void* dest)
 
     if (c < l->size)
     {
-        /*I_Error("Error: W_ReadLump: only read %i of %i on lump %i", */
-        /*        c, l->size, lump); */
-        doom_strcpy(error_buf, "Error: W_ReadLump: only read ");
-        doom_concat(error_buf, doom_itoa(c, 10));
-        doom_concat(error_buf, " of ");
-        doom_concat(error_buf, doom_itoa(l->size, 10));
-        doom_concat(error_buf, " on lump ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_ReadLump: only read %i of %i on lump %i",
+                      c, l->size, lump);
         I_Error(error_buf);
     }
 
@@ -45828,10 +45818,8 @@ void* W_CacheLumpNum(int lump, int tag)
 
     if ((unsigned)lump >= (unsigned)numlumps)
     {
-        /*I_Error("Error: W_CacheLumpNum: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_CacheLumpNum: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlumps");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_CacheLumpNum: %i >= numlumps", lump);
         I_Error(error_buf);
     }
 
@@ -45914,9 +45902,7 @@ void W_Profile(void)
 
         for (j = 0; j < profilecount; j++)
         {
-            /*fprintf(f, "    %c", info[i][j]); */
-            doom_fprint(f, "    ");
-            doom_fprint(f, doom_ctoa(info[i][j]));
+            doom_fprintf(f, "    %c", info[i][j]);
         }
 
         doom_fprint(f, "\n");
@@ -46340,8 +46326,7 @@ void WI_drawOnLnode(int n, patch_t* c[])
     {
         /* DEBUG */
         /*doom_print("Could not place patch on level %d", n + 1); */
-        doom_print("Could not place patch on level ");
-        doom_print(doom_itoa(n + 1, 10));
+        doom_printf("Could not place patch on level %d", n + 1);
     }
 }
 
@@ -47353,8 +47338,7 @@ void WI_loadData(void)
     else
     {
         /*doom_sprintf(name, "WIMAP%d", wbs->epsd); */
-        doom_strcpy(name, "WIMAP");
-        doom_concat(name, doom_itoa(wbs->epsd, 10));
+        doom_snprintf(name, (int)sizeof(name), "WIMAP%d", wbs->epsd);
     }
 
     if (gamemode == retail)
@@ -47375,9 +47359,7 @@ void WI_loadData(void)
         for (i = 0; i < NUMCMAPS; i++)
         {
             /*doom_sprintf(name, "CWILV%2.2d", i); */
-            doom_strcpy(name, "CWILV");
-            if (i < 10) doom_concat(name, "0");
-            doom_concat(name, doom_itoa(i, 10));
+            doom_snprintf(name, (int)sizeof(name), "CWILV%2.2d", i);
             lnames[i] = W_CacheLumpName(name, PU_STATIC);
         }
     }
@@ -47388,9 +47370,7 @@ void WI_loadData(void)
         for (i = 0; i < NUMMAPS; i++)
         {
             /*doom_sprintf(name, "WILV%d%d", wbs->epsd, i); */
-            doom_strcpy(name, "WILV");
-            doom_concat(name, doom_itoa(wbs->epsd, 10));
-            doom_concat(name, doom_itoa(i, 10));
+            doom_snprintf(name, (int)sizeof(name), "WILV%d%d", wbs->epsd, i);
             lnames[i] = W_CacheLumpName(name, PU_STATIC);
         }
 
@@ -47415,12 +47395,7 @@ void WI_loadData(void)
                     {
                         /* animations */
                         /*doom_sprintf(name, "WIA%d%.2d%.2d", wbs->epsd, j, i); */
-                        doom_strcpy(name, "WIA");
-                        doom_concat(name, doom_itoa(wbs->epsd, 10));
-                        if (j < 10) doom_concat(name, "0");
-                        doom_concat(name, doom_itoa(j, 10));
-                        if (i < 10) doom_concat(name, "0");
-                        doom_concat(name, doom_itoa(i, 10));
+                        doom_snprintf(name, (int)sizeof(name), "WIA%d%.2d%.2d", wbs->epsd, j, i);
                         a->p[i] = W_CacheLumpName(name, PU_STATIC);
                     }
                     else
@@ -47440,8 +47415,7 @@ void WI_loadData(void)
     {
         /* numbers 0-9 */
         /*doom_sprintf(name, "WINUM%d", i); */
-        doom_strcpy(name, "WINUM");
-        doom_concat(name, doom_itoa(i, 10));
+        doom_snprintf(name, (int)sizeof(name), "WINUM%d", i);
         num[i] = W_CacheLumpName(name, PU_STATIC);
     }
 
@@ -47509,14 +47483,12 @@ void WI_loadData(void)
     {
         /* "1,2,3,4" */
         /*doom_sprintf(name, "STPB%d", i); */
-        doom_strcpy(name, "STPB");
-        doom_concat(name, doom_itoa(i, 10));
+        doom_snprintf(name, (int)sizeof(name), "STPB%d", i);
         p[i] = W_CacheLumpName(name, PU_STATIC);
 
         /* "1,2,3,4" */
         /*doom_sprintf(name, "WIBP%d", i + 1); */
-        doom_strcpy(name, "WIBP");
-        doom_concat(name, doom_itoa(i + 1, 10));
+        doom_snprintf(name, (int)sizeof(name), "WIBP%d", i + 1);
         bp[i] = W_CacheLumpName(name, PU_STATIC);
     }
 }
@@ -47834,9 +47806,8 @@ void* Z_Malloc(int size, int tag, void* user)
         {
             /* scanned all the way around the list */
             /*I_Error("Error: Z_Malloc: failed on allocation of %i bytes", size); */
-            doom_strcpy(error_buf, "Error: Z_Malloc: failed on allocation of ");
-            doom_concat(error_buf, doom_itoa(size, 10));
-            doom_concat(error_buf, " bytes");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: Z_Malloc: failed on allocation of %i bytes", size);
             I_Error(error_buf);
         }
 
@@ -47944,34 +47915,19 @@ void Z_DumpHeap(int lowtag, int hightag)
 
     /*doom_print("zone size: %i  location: %p\n", */
     /*       mainzone->size, mainzone); */
-    doom_print("zone size: ");
-    doom_print(doom_itoa(mainzone->size, 10));
-    doom_print("  location: ");
-    doom_print(doom_ptoa(mainzone));
-    doom_print("\n");
+    doom_printf("zone size: %i  location: %p\n", mainzone->size, (void*)mainzone);
 
     /*doom_print("tag range: %i to %i\n", */
     /*       lowtag, hightag); */
-    doom_print("tag range: ");
-    doom_print(doom_itoa(lowtag, 10));
-    doom_print(" to ");
-    doom_print(doom_itoa(hightag, 10));
-    doom_print("\n");
+    doom_printf("tag range: %i to %i\n", lowtag, hightag);
 
     for (block = mainzone->blocklist.next; ; block = block->next)
     {
         if (block->tag >= lowtag && block->tag <= hightag)
         {
             /*doom_print("block:%p    size:%7i    user:%p    tag:%3i\n", block, block->size, block->user, block->tag); */
-            doom_print("block");
-            doom_print(doom_ptoa(block));
-            doom_print("    size:");
-            doom_print(doom_itoa(block->size, 10));
-            doom_print("    user:");
-            doom_print(doom_ptoa(block->user));
-            doom_print("    tag:");
-            doom_print(doom_itoa(block->tag, 10));
-            doom_print("\n");
+            doom_printf("block:%p    size:%7i    user:%p    tag:%3i\n",
+                        (void*)block, block->size, (void*)block->user, block->tag);
         }
 
         if (block->next == &mainzone->blocklist)
@@ -48000,25 +47956,14 @@ void Z_FileDumpHeap(void* f)
     memblock_t* block;
 
     /*fprintf(f, "zone size: %i  location: %p\n", mainzone->size, mainzone); */
-    doom_fprint(f, "zone size: ");
-    doom_fprint(f, doom_itoa(mainzone->size, 10));
-    doom_fprint(f, "  location: ");
-    doom_fprint(f, doom_ptoa(mainzone));
-    doom_fprint(f, "\n");
+    doom_fprintf(f, "zone size: %i  location: %p\n", mainzone->size, (void*)mainzone);
 
     for (block = mainzone->blocklist.next; ; block = block->next)
     {
         /*fprintf(f, "block:%p    size:%7i    user:%p    tag:%3i\n", */
         /*        block, block->size, block->user, block->tag); */
-        doom_fprint(f, "block:");
-        doom_fprint(f, doom_ptoa(block));
-        doom_fprint(f, "    size:");
-        doom_fprint(f, doom_itoa(block->size, 10)); /* Supposed to alignt 7, this is not worth the trouble */
-        doom_fprint(f, "    user:");
-        doom_fprint(f, doom_ptoa(block->user));
-        doom_fprint(f, "    tag:");
-        doom_fprint(f, doom_itoa(block->tag, 10));
-        doom_fprint(f, "\n");
+        doom_fprintf(f, "block:%p    size:%7i    user:%p    tag:%3i\n",
+                     (void*)block, block->size, (void*)block->user, block->tag);
 
 
         if (block->next == &mainzone->blocklist)

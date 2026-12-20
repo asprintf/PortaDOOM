@@ -398,10 +398,7 @@ void HU_Init(void)
     {
         /*if (j == 40) __debugbreak(); */
         /*doom_sprintf(buffer, "STCFN%.3d", j++); */
-        doom_strcpy(buffer, "STCFN");
-        if (j < 100) doom_concat(buffer, "0");
-        if (j < 10) doom_concat(buffer, "0");
-        doom_concat(buffer, doom_itoa(j++, 10));
+        doom_snprintf(buffer, (int)sizeof(buffer), "STCFN%.3d", j++);
         hu_font[i] = (patch_t*)W_CacheLumpName(buffer, PU_STATIC);
     }
 }

@@ -495,7 +495,7 @@ void AM_loadPics(void)
 
     for (i = 0; i < 10; i++)
     {
-        doom_concat(doom_strcpy(namebuf, "AMMNUM"), doom_itoa(i, 10));
+        doom_snprintf(namebuf, (int)sizeof(namebuf), "AMMNUM%d", i);
         marknums[i] = W_CacheLumpName(namebuf, PU_STATIC);
     }
 }
@@ -674,10 +674,7 @@ doom_boolean AM_Responder(event_t* ev)
                 plr->message = grid ? AMSTR_GRIDON : AMSTR_GRIDOFF;
                 break;
             case AM_MARKKEY:
-                doom_strcpy(buffer, AMSTR_MARKEDSPOT);
-                doom_concat(buffer, " ");
-                doom_concat(buffer, doom_itoa(markpointnum, 10));
-                /*doom_sprintf(buffer, "%s %d", AMSTR_MARKEDSPOT, markpointnum); */
+                doom_snprintf(buffer, (int)sizeof(buffer), "%s %d", AMSTR_MARKEDSPOT, markpointnum);
                 plr->message = buffer;
                 AM_addMark();
                 break;
@@ -972,9 +969,7 @@ void AM_drawFline(fline_t* fl, int color)
         || fl->b.x < 0 || fl->b.x >= f_w
         || fl->b.y < 0 || fl->b.y >= f_h)
     {
-        doom_print("fuck ");
-        doom_print(doom_itoa(fuck++, 10));
-        doom_print("\r");
+        doom_printf("fuck %d\r", fuck++);
         return;
     }
 #endif

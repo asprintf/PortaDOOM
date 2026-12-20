@@ -486,10 +486,8 @@ void R_Subsector(int num)
         /*        numsubsectors); */
 
         
-        doom_strcpy(error_buf, "Error: R_Subsector: ss ");
-        doom_concat(error_buf, doom_itoa(num, 10));
-        doom_concat(error_buf, " with numss = ");
-        doom_concat(error_buf, doom_itoa(numsubsectors, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_Subsector: ss %i with numss = %i", num, numsubsectors);
         I_Error(error_buf);
     }
 #endif

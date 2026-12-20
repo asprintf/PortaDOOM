@@ -131,12 +131,8 @@ void R_DrawColumn(void)
     {
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -188,12 +184,8 @@ void R_DrawColumnLow(void)
     {
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -259,12 +251,8 @@ void R_DrawFuzzColumn(void)
         /*I_Error("Error: R_DrawFuzzColumn: %i to %i at %i", */
         /*        dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawFuzzColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawFuzzColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif
@@ -326,12 +314,8 @@ void R_DrawTranslatedColumn(void)
         /*I_Error("Error: R_DrawColumn: %i to %i at %i", */
         /*        dc_yl, dc_yh, dc_x); */
         
-        doom_strcpy(error_buf, "Error: R_DrawColumn: ");
-        doom_concat(error_buf, doom_itoa(dc_yl, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(dc_yh, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(dc_x, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
         I_Error(error_buf);
     }
 #endif 
@@ -442,12 +426,8 @@ void R_DrawSpan(void)
         /*I_Error("Error: R_DrawSpan: %i to %i at %i", */
         /*        ds_x1, ds_x2, ds_y); */
         
-        doom_strcpy(error_buf, "Error: R_DrawSpan: ");
-        doom_concat(error_buf, doom_itoa(ds_x1, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(ds_x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(ds_y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawSpan: %i to %i at %i", ds_x1, ds_x2, ds_y);
         I_Error(error_buf);
     }
 #endif 
@@ -498,12 +478,8 @@ void R_DrawSpanLow(void)
         /*        ds_x1, ds_x2, ds_y); */
         
         
-        doom_strcpy(error_buf, "Error: R_DrawSpan: ");
-        doom_concat(error_buf, doom_itoa(ds_x1, 10));
-        doom_concat(error_buf, " to ");
-        doom_concat(error_buf, doom_itoa(ds_x2, 10));
-        doom_concat(error_buf, " at ");
-        doom_concat(error_buf, doom_itoa(ds_y, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_DrawSpan: %i to %i at %i", ds_x1, ds_x2, ds_y);
         I_Error(error_buf);
     }
 #endif 

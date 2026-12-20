@@ -352,9 +352,8 @@ void R_GenerateLookup(int texnum)
                 /*I_Error("Error: R_GenerateLookup: texture %i is >64k", */
                 /*        texnum); */
                 
-                doom_strcpy(error_buf, "Error: R_GenerateLookup: texture ");
-                doom_concat(error_buf, doom_itoa(texnum, 10));
-                doom_concat(error_buf, " is >64k");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: R_GenerateLookup: texture %i is >64k", texnum);
                 I_Error(error_buf);
             }
 
@@ -528,8 +527,8 @@ void R_InitTextures(void)
                 /*I_Error("Error: R_InitTextures: Missing patch in texture %s", */
                 /*        texture->name); */
                 
-                doom_strcpy(error_buf, "Error: R_InitTextures: Missing patch in texture ");
-                doom_concat(error_buf, texture->name);
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: R_InitTextures: Missing patch in texture %.8s", texture->name);
                 I_Error(error_buf);
             }
         }
@@ -668,9 +667,8 @@ int R_FlatNumForName(char* name)
         doom_memcpy(namet, name, 8);
         /*I_Error("Error: R_FlatNumForName: %s not found", namet); */
         
-        doom_strcpy(error_buf, "Error: R_FlatNumForName: ");
-        doom_concat(error_buf, namet);
-        doom_concat(error_buf, " not found");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_FlatNumForName: %s not found", namet);
         I_Error(error_buf);
     }
     return i - firstflat;
@@ -714,9 +712,8 @@ int R_TextureNumForName(char* name)
         /*I_Error("Error: R_TextureNumForName: %s not found", */
         /*        name); */
         
-        doom_strcpy(error_buf, "Error: R_TextureNumForName: ");
-        doom_concat(error_buf, name);
-        doom_concat(error_buf, " not found");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_TextureNumForName: %s not found", name);
         I_Error(error_buf);
     }
     return i;

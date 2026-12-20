@@ -42,6 +42,10 @@ int doom_strncasecmp(const char* str1, const char* str2, int n);
 int doom_atoi(const char* str);
 int doom_atox(const char* str);
 int doom_toupper(int c);
+int doom_vsnprintf(char* buf, int size, const char* fmt, va_list ap);
+int doom_snprintf(char* buf, int size, const char* fmt, ...);
+void doom_printf(const char* fmt, ...);
+void doom_fprintf(void* handle, const char* fmt, ...);
 
 
 #endif

@@ -209,9 +209,8 @@ void* Z_Malloc(int size, int tag, void* user)
         {
             /* scanned all the way around the list */
             /*I_Error("Error: Z_Malloc: failed on allocation of %i bytes", size); */
-            doom_strcpy(error_buf, "Error: Z_Malloc: failed on allocation of ");
-            doom_concat(error_buf, doom_itoa(size, 10));
-            doom_concat(error_buf, " bytes");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: Z_Malloc: failed on allocation of %i bytes", size);
             I_Error(error_buf);
         }
 
@@ -319,34 +318,19 @@ void Z_DumpHeap(int lowtag, int hightag)
 
     /*doom_print("zone size: %i  location: %p\n", */
     /*       mainzone->size, mainzone); */
-    doom_print("zone size: ");
-    doom_print(doom_itoa(mainzone->size, 10));
-    doom_print("  location: ");
-    doom_print(doom_ptoa(mainzone));
-    doom_print("\n");
+    doom_printf("zone size: %i  location: %p\n", mainzone->size, (void*)mainzone);
 
     /*doom_print("tag range: %i to %i\n", */
     /*       lowtag, hightag); */
-    doom_print("tag range: ");
-    doom_print(doom_itoa(lowtag, 10));
-    doom_print(" to ");
-    doom_print(doom_itoa(hightag, 10));
-    doom_print("\n");
+    doom_printf("tag range: %i to %i\n", lowtag, hightag);
 
     for (block = mainzone->blocklist.next; ; block = block->next)
     {
         if (block->tag >= lowtag && block->tag <= hightag)
         {
             /*doom_print("block:%p    size:%7i    user:%p    tag:%3i\n", block, block->size, block->user, block->tag); */
-            doom_print("block");
-            doom_print(doom_ptoa(block));
-            doom_print("    size:");
-            doom_print(doom_itoa(block->size, 10));
-            doom_print("    user:");
-            doom_print(doom_ptoa(block->user));
-            doom_print("    tag:");
-            doom_print(doom_itoa(block->tag, 10));
-            doom_print("\n");
+            doom_printf("block:%p    size:%7i    user:%p    tag:%3i\n",
+                        (void*)block, block->size, (void*)block->user, block->tag);
         }
 
         if (block->next == &mainzone->blocklist)
@@ -375,25 +359,14 @@ void Z_FileDumpHeap(void* f)
     memblock_t* block;
 
     /*fprintf(f, "zone size: %i  location: %p\n", mainzone->size, mainzone); */
-    doom_fprint(f, "zone size: ");
-    doom_fprint(f, doom_itoa(mainzone->size, 10));
-    doom_fprint(f, "  location: ");
-    doom_fprint(f, doom_ptoa(mainzone));
-    doom_fprint(f, "\n");
+    doom_fprintf(f, "zone size: %i  location: %p\n", mainzone->size, (void*)mainzone);
 
     for (block = mainzone->blocklist.next; ; block = block->next)
     {
         /*fprintf(f, "block:%p    size:%7i    user:%p    tag:%3i\n", */
         /*        block, block->size, block->user, block->tag); */
-        doom_fprint(f, "block:");
-        doom_fprint(f, doom_ptoa(block));
-        doom_fprint(f, "    size:");
-        doom_fprint(f, doom_itoa(block->size, 10)); /* Supposed to alignt 7, this is not worth the trouble */
-        doom_fprint(f, "    user:");
-        doom_fprint(f, doom_ptoa(block->user));
-        doom_fprint(f, "    tag:");
-        doom_fprint(f, doom_itoa(block->tag, 10));
-        doom_fprint(f, "\n");
+        doom_fprintf(f, "block:%p    size:%7i    user:%p    tag:%3i\n",
+                     (void*)block, block->size, (void*)block->user, block->tag);
 
 
         if (block->next == &mainzone->blocklist)

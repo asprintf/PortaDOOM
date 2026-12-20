@@ -469,8 +469,7 @@ void WI_drawOnLnode(int n, patch_t* c[])
     {
         /* DEBUG */
         /*doom_print("Could not place patch on level %d", n + 1); */
-        doom_print("Could not place patch on level ");
-        doom_print(doom_itoa(n + 1, 10));
+        doom_printf("Could not place patch on level %d", n + 1);
     }
 }
 
@@ -1482,8 +1481,7 @@ void WI_loadData(void)
     else
     {
         /*doom_sprintf(name, "WIMAP%d", wbs->epsd); */
-        doom_strcpy(name, "WIMAP");
-        doom_concat(name, doom_itoa(wbs->epsd, 10));
+        doom_snprintf(name, (int)sizeof(name), "WIMAP%d", wbs->epsd);
     }
 
     if (gamemode == retail)
@@ -1504,9 +1502,7 @@ void WI_loadData(void)
         for (i = 0; i < NUMCMAPS; i++)
         {
             /*doom_sprintf(name, "CWILV%2.2d", i); */
-            doom_strcpy(name, "CWILV");
-            if (i < 10) doom_concat(name, "0");
-            doom_concat(name, doom_itoa(i, 10));
+            doom_snprintf(name, (int)sizeof(name), "CWILV%2.2d", i);
             lnames[i] = W_CacheLumpName(name, PU_STATIC);
         }
     }
@@ -1517,9 +1513,7 @@ void WI_loadData(void)
         for (i = 0; i < NUMMAPS; i++)
         {
             /*doom_sprintf(name, "WILV%d%d", wbs->epsd, i); */
-            doom_strcpy(name, "WILV");
-            doom_concat(name, doom_itoa(wbs->epsd, 10));
-            doom_concat(name, doom_itoa(i, 10));
+            doom_snprintf(name, (int)sizeof(name), "WILV%d%d", wbs->epsd, i);
             lnames[i] = W_CacheLumpName(name, PU_STATIC);
         }
 
@@ -1544,12 +1538,7 @@ void WI_loadData(void)
                     {
                         /* animations */
                         /*doom_sprintf(name, "WIA%d%.2d%.2d", wbs->epsd, j, i); */
-                        doom_strcpy(name, "WIA");
-                        doom_concat(name, doom_itoa(wbs->epsd, 10));
-                        if (j < 10) doom_concat(name, "0");
-                        doom_concat(name, doom_itoa(j, 10));
-                        if (i < 10) doom_concat(name, "0");
-                        doom_concat(name, doom_itoa(i, 10));
+                        doom_snprintf(name, (int)sizeof(name), "WIA%d%.2d%.2d", wbs->epsd, j, i);
                         a->p[i] = W_CacheLumpName(name, PU_STATIC);
                     }
                     else
@@ -1569,8 +1558,7 @@ void WI_loadData(void)
     {
         /* numbers 0-9 */
         /*doom_sprintf(name, "WINUM%d", i); */
-        doom_strcpy(name, "WINUM");
-        doom_concat(name, doom_itoa(i, 10));
+        doom_snprintf(name, (int)sizeof(name), "WINUM%d", i);
         num[i] = W_CacheLumpName(name, PU_STATIC);
     }
 
@@ -1638,14 +1626,12 @@ void WI_loadData(void)
     {
         /* "1,2,3,4" */
         /*doom_sprintf(name, "STPB%d", i); */
-        doom_strcpy(name, "STPB");
-        doom_concat(name, doom_itoa(i, 10));
+        doom_snprintf(name, (int)sizeof(name), "STPB%d", i);
         p[i] = W_CacheLumpName(name, PU_STATIC);
 
         /* "1,2,3,4" */
         /*doom_sprintf(name, "WIBP%d", i + 1); */
-        doom_strcpy(name, "WIBP");
-        doom_concat(name, doom_itoa(i + 1, 10));
+        doom_snprintf(name, (int)sizeof(name), "WIBP%d", i + 1);
         bp[i] = W_CacheLumpName(name, PU_STATIC);
     }
 }

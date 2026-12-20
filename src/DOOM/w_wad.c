@@ -80,10 +80,8 @@ void ExtractFileBase(char* path, char* dest)
     {
         if (++length == 9)
         {
-            /*I_Error("Error: Filename base of %s >8 chars", path); */
-            doom_strcpy(error_buf, "Error: Filename base of ");
-            doom_concat(error_buf, path);
-            doom_concat(error_buf, " >8 chars");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: Filename base of %s >8 chars", path);
             I_Error(error_buf);
         }
 
@@ -133,17 +131,11 @@ void W_AddFile(char* filename)
 
     if ((handle = doom_open(filename, "rb")) == 0)
     {
-        /*doom_print(" couldn't open %s\n", filename); */
-        doom_print(" couldn't open ");
-        doom_print(filename);
-        doom_print("\n");
+        doom_printf(" couldn't open %s\n", filename);
         return;
     }
 
-    /*doom_print(" adding %s\n", filename); */
-    doom_print(" adding ");
-    doom_print(filename);
-    doom_print("\n");
+    doom_printf(" adding %s\n", filename);
     startlump = numlumps;
 
     if (doom_strcasecmp(filename + doom_strlen(filename) - 3, "wad"))
@@ -167,11 +159,8 @@ void W_AddFile(char* filename)
             /* Homebrew levels? */
             if (doom_strncmp(header.identification, "PWAD", 4))
             {
-                /*I_Error("Error: Wad file %s doesn't have IWAD " */
-                /*        "or PWAD id\n", filename); */
-                doom_strcpy(error_buf, "Error: Wad file ");
-                doom_concat(error_buf, filename);
-                doom_concat(error_buf, " doesn't have IWAD or PWAD id\n");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: Wad file %s doesn't have IWAD or PWAD id\n", filename);
                 I_Error(error_buf);
             }
 
@@ -236,9 +225,8 @@ void W_Reload(void)
 
     if ((handle = doom_open(reloadname, "rb")) == 0)
     {
-        /*I_Error("Error: W_Reload: couldn't open %s", reloadname); */
-        doom_strcpy(error_buf, "Error: W_Reload: couldn't open ");
-        doom_concat(error_buf, reloadname);
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_Reload: couldn't open %s", reloadname);
         I_Error(error_buf);
     }
 
@@ -398,10 +386,8 @@ int W_GetNumForName(char* name)
         }
         if (i == -1)
         {
-            /*I_Error("Error: W_GetNumForName, %s not found!", name); */
-            doom_strcpy(error_buf, "Error: W_GetNumForName, ");
-            doom_concat(error_buf, name);
-            doom_concat(error_buf, " not found!");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: W_GetNumForName, %s not found!", name);
             I_Error(error_buf);
         }
     }
@@ -418,10 +404,8 @@ int W_LumpLength(int lump)
 {
     if (lump >= numlumps)
     {
-        /*I_Error("Error: W_LumpLength: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_LumpLength: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlumps");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_LumpLength: %i >= numlumps", lump);
         I_Error(error_buf);
     }
 
@@ -442,10 +426,8 @@ void W_ReadLump(int lump, void* dest)
 
     if (lump >= numlumps)
     {
-        /*I_Error("Error: W_ReadLump: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_ReadLump: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlump");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_ReadLump: %i >= numlump", lump);
         I_Error(error_buf);
     }
 
@@ -458,9 +440,8 @@ void W_ReadLump(int lump, void* dest)
         /* reloadable file, so use open / read / close */
         if ((handle = doom_open(reloadname, "rb")) == 0)
         {
-            /*I_Error("Error: W_ReadLump: couldn't open %s", reloadname); */
-            doom_strcpy(error_buf, "Error: W_ReadLump: couldn't open ");
-            doom_concat(error_buf, reloadname);
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: W_ReadLump: couldn't open %s", reloadname);
             I_Error(error_buf);
         }
     }
@@ -472,14 +453,9 @@ void W_ReadLump(int lump, void* dest)
 
     if (c < l->size)
     {
-        /*I_Error("Error: W_ReadLump: only read %i of %i on lump %i", */
-        /*        c, l->size, lump); */
-        doom_strcpy(error_buf, "Error: W_ReadLump: only read ");
-        doom_concat(error_buf, doom_itoa(c, 10));
-        doom_concat(error_buf, " of ");
-        doom_concat(error_buf, doom_itoa(l->size, 10));
-        doom_concat(error_buf, " on lump ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_ReadLump: only read %i of %i on lump %i",
+                      c, l->size, lump);
         I_Error(error_buf);
     }
 
@@ -499,10 +475,8 @@ void* W_CacheLumpNum(int lump, int tag)
 
     if ((unsigned)lump >= (unsigned)numlumps)
     {
-        /*I_Error("Error: W_CacheLumpNum: %i >= numlumps", lump); */
-        doom_strcpy(error_buf, "Error: W_CacheLumpNum: ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
-        doom_concat(error_buf, " >= numlumps");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: W_CacheLumpNum: %i >= numlumps", lump);
         I_Error(error_buf);
     }
 
@@ -585,9 +559,7 @@ void W_Profile(void)
 
         for (j = 0; j < profilecount; j++)
         {
-            /*fprintf(f, "    %c", info[i][j]); */
-            doom_fprint(f, "    ");
-            doom_fprint(f, doom_ctoa(info[i][j]));
+            doom_fprintf(f, "    %c", info[i][j]);
         }
 
         doom_fprint(f, "\n");

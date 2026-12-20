@@ -98,8 +98,8 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
     {
         /*I_Error("Error: R_InstallSpriteLump: " */
         /*        "Bad frame characters in lump %i", lump); */
-        doom_strcpy(error_buf, "Error: R_InstallSpriteLump: Bad frame characters in lump ");
-        doom_concat(error_buf, doom_itoa(lump, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InstallSpriteLump: Bad frame characters in lump %i", lump);
         I_Error(error_buf);
     }
 
@@ -113,11 +113,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         {
             /*I_Error("Error: R_InitSprites: Sprite %s frame %c has " */
             /*        "multip rot=0 lump", spritename, 'A' + frame); */
-            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-            doom_concat(error_buf, spritename);
-            doom_concat(error_buf, " frame ");
-            doom_concat(error_buf, doom_ctoa('A' + frame));
-            doom_concat(error_buf, " has multip rot=0 lump");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: R_InitSprites: Sprite %s frame %c has multip rot=0 lump",
+                          spritename, 'A' + frame);
             I_Error(error_buf);
         }
 
@@ -125,11 +123,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         {
             /*I_Error("Error: R_InitSprites: Sprite %s frame %c has rotations " */
             /*        "and a rot=0 lump", spritename, 'A' + frame); */
-            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-            doom_concat(error_buf, spritename);
-            doom_concat(error_buf, " frame ");
-            doom_concat(error_buf, doom_ctoa('A' + frame));
-            doom_concat(error_buf, " has rotations ");
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: R_InitSprites: Sprite %s frame %c has rotations ",
+                          spritename, 'A' + frame);
             I_Error(error_buf);
         }
 
@@ -147,11 +143,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
     {
         /*I_Error("Error: R_InitSprites: Sprite %s frame %c has rotations " */
         /*        "and a rot=0 lump", spritename, 'A' + frame); */
-        doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-        doom_concat(error_buf, spritename);
-        doom_concat(error_buf, " frame ");
-        doom_concat(error_buf, doom_ctoa('A' + frame));
-        doom_concat(error_buf, " has rotations ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InitSprites: Sprite %s frame %c has rotations ",
+                      spritename, 'A' + frame);
         I_Error(error_buf);
     }
 
@@ -164,13 +158,9 @@ void R_InstallSpriteLump(int lump, unsigned frame, unsigned rotation, doom_boole
         /*I_Error("Error: R_InitSprites: Sprite %s : %c : %c " */
         /*        "has two lumps mapped to it", */
         /*        spritename, 'A' + frame, '1' + rotation); */
-        doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-        doom_concat(error_buf, spritename);
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_ctoa('A' + frame));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_ctoa('1' + rotation));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_InitSprites: Sprite %s : %c : %c ",
+                      spritename, 'A' + frame, '1' + rotation);
         I_Error(error_buf);
     }
 
@@ -275,10 +265,9 @@ void R_InitSpriteDefs(char** namelist)
                     /* no rotations were found for that frame at all */
                     /*I_Error("Error: R_InitSprites: No patches found " */
                     /*        "for %s frame %c", namelist[i], frame + 'A'); */
-                    doom_strcpy(error_buf, "Error: R_InitSprites: No patches found for ");
-                    doom_concat(error_buf, namelist[i]);
-                    doom_concat(error_buf, " frame ");
-                    doom_concat(error_buf, doom_ctoa(frame + 'A'));
+                    doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                  "Error: R_InitSprites: No patches found for %s frame %c",
+                                  namelist[i], frame + 'A');
                     I_Error(error_buf);
                     break;
                 }
@@ -295,11 +284,9 @@ void R_InitSpriteDefs(char** namelist)
                             /*I_Error("Error: R_InitSprites: Sprite %s frame %c " */
                             /*        "is missing rotations", */
                             /*        namelist[i], frame + 'A'); */
-                            doom_strcpy(error_buf, "Error: R_InitSprites: Sprite ");
-                            doom_concat(error_buf, namelist[i]);
-                            doom_concat(error_buf, " frame ");
-                            doom_concat(error_buf, doom_ctoa(frame + 'A'));
-                            doom_concat(error_buf, " is missing rotations");
+                            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                                          "Error: R_InitSprites: Sprite %s frame %c is missing rotations",
+                                          namelist[i], frame + 'A');
                             I_Error(error_buf);
                         }
                     break;
@@ -527,9 +514,8 @@ void R_ProjectSprite(mobj_t* thing)
         /*I_Error("Error: R_ProjectSprite: invalid sprite number %i ", */
         /*        thing->sprite); */
         
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite number ");
-        doom_concat(error_buf, doom_itoa(thing->sprite, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite number %i ", thing->sprite);
         I_Error(error_buf);
     }
 #endif
@@ -540,11 +526,9 @@ void R_ProjectSprite(mobj_t* thing)
         /*I_Error("Error: R_ProjectSprite: invalid sprite frame %i : %i ", */
         /*        thing->sprite, thing->frame); */
         
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite frame ");
-        doom_concat(error_buf, doom_itoa(thing->sprite, 10));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_itoa(thing->frame, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite frame %i : %i ",
+                      thing->sprite, thing->frame);
         I_Error(error_buf);
     }
 #endif
@@ -693,9 +677,8 @@ void R_DrawPSprite(pspdef_t* psp)
     {
         /*I_Error("Error: R_ProjectSprite: invalid sprite number %i ", */
         /*        psp->state->sprite); */
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite number ");
-        doom_concat(error_buf, doom_itoa(psp->state->sprite, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite number %i ", psp->state->sprite);
         I_Error(error_buf);
     }
 #endif
@@ -705,11 +688,9 @@ void R_DrawPSprite(pspdef_t* psp)
     {
         /*I_Error("Error: R_ProjectSprite: invalid sprite frame %i : %i ", */
         /*        psp->state->sprite, psp->state->frame); */
-        doom_strcpy(error_buf, "Error: R_ProjectSprite: invalid sprite frame ");
-        doom_concat(error_buf, doom_itoa(psp->state->sprite, 10));
-        doom_concat(error_buf, " : ");
-        doom_concat(error_buf, doom_itoa(psp->state->frame, 10));
-        doom_concat(error_buf, " ");
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "Error: R_ProjectSprite: invalid sprite frame %i : %i ",
+                      psp->state->sprite, psp->state->frame);
         I_Error(error_buf);
     }
 #endif

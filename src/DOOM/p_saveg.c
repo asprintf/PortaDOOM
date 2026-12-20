@@ -310,9 +310,8 @@ void P_UnArchiveThinkers(void)
             {
                 /*I_Error("Error: Unknown tclass %i in savegame", tclass); */
                 
-                doom_strcpy(error_buf, "Error: Unknown tclass ");
-                doom_concat(error_buf, doom_itoa(tclass, 10));
-                doom_concat(error_buf, " in savegame");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: Unknown tclass %i in savegame", tclass);
                 I_Error(error_buf);
             }
         }
@@ -574,9 +573,8 @@ void P_UnArchiveSpecials(void)
                 /*I_Error("Error: P_UnarchiveSpecials:Unknown tclass %i " */
                 /*        "in savegame", tclass); */
                 
-                doom_strcpy(error_buf, "Error: P_UnarchiveSpecials:Unknown tclass ");
-                doom_concat(error_buf, doom_itoa(tclass, 10));
-                doom_concat(error_buf, " in savegame");
+                doom_snprintf(error_buf, (int)sizeof(error_buf),
+                              "Error: P_UnarchiveSpecials:Unknown tclass %i in savegame", tclass);
                 I_Error(error_buf);
             }
         }

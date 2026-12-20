@@ -85,8 +85,8 @@ P_GiveAmmo
     {
         /*I_Error ("P_GiveAmmo: bad type %i", ammo); */
         
-        doom_strcpy(error_buf, "P_GiveAmmo: bad type ");
-        doom_concat(error_buf, doom_itoa(ammo, 10));
+        doom_snprintf(error_buf, (int)sizeof(error_buf),
+                      "P_GiveAmmo: bad type %i", ammo);
         I_Error(error_buf);
     }
                 

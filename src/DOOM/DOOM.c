@@ -319,9 +319,337 @@ const char* doom_ptoa(void* p)
 }
 
 
+#define DOOM_FMT_LEFT  1
+#define DOOM_FMT_PLUS  2
+#define DOOM_FMT_SPACE 4
+#define DOOM_FMT_ALT   8
+#define DOOM_FMT_ZERO  16
+
+typedef struct
+{
+    char* buf;
+    int size;
+    int pos;
+} doom_fmt_out_t;
+
+static void doom_fmt_putc(doom_fmt_out_t* out, char c)
+{
+    if (out->buf && out->pos < out->size - 1)
+    {
+        out->buf[out->pos] = c;
+    }
+    out->pos++;
+}
+
+static void doom_fmt_pad(doom_fmt_out_t* out, char c, int count)
+{
+    while (count-- > 0)
+    {
+        doom_fmt_putc(out, c);
+    }
+}
+
+static void doom_fmt_uint(doom_fmt_out_t* out, size_t val, int base, int upper,
+                          int is_neg, int flags, int width, int prec)
+{
+    char tmp[64];
+    const char* digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
+    int n = 0;
+    char sign = 0;
+    const char* prefix = "";
+    int prefix_len = 0;
+    int zeros = 0;
+    int pad = 0;
+
+    if (is_neg)
+    {
+        sign = '-';
+    }
+    else if (flags & DOOM_FMT_PLUS)
+    {
+        sign = '+';
+    }
+    else if (flags & DOOM_FMT_SPACE)
+    {
+        sign = ' ';
+    }
+
+    if ((flags & DOOM_FMT_ALT) && (val != 0 || base == 16))
+    {
+        if (base == 16)
+        {
+            prefix = upper ? "0X" : "0x";
+            prefix_len = 2;
+        }
+        else if (base == 8 && val != 0)
+        {
+            prefix = "0";
+            prefix_len = 1;
+        }
+    }
+
+    if (val == 0)
+    {
+        if (prec != 0) tmp[n++] = '0';
+    }
+    else
+    {
+        while (val != 0)
+        {
+            tmp[n++] = digits[val % (size_t)base];
+            val /= (size_t)base;
+        }
+    }
+
+    if (prec > n)
+    {
+        zeros = prec - n;
+    }
+
+    {
+        int body_len = (sign ? 1 : 0) + prefix_len + zeros + n;
+        if (width > body_len)
+        {
+            pad = width - body_len;
+        }
+    }
+
+    if (!(flags & DOOM_FMT_LEFT) && !(flags & DOOM_FMT_ZERO))
+    {
+        doom_fmt_pad(out, ' ', pad);
+    }
+
+    if (sign) doom_fmt_putc(out, sign);
+    while (*prefix) doom_fmt_putc(out, *prefix++);
+
+    if (!(flags & DOOM_FMT_LEFT) && (flags & DOOM_FMT_ZERO))
+    {
+        doom_fmt_pad(out, '0', pad);
+    }
+
+    doom_fmt_pad(out, '0', zeros);
+    while (n > 0) doom_fmt_putc(out, tmp[--n]);
+
+    if (flags & DOOM_FMT_LEFT)
+    {
+        doom_fmt_pad(out, ' ', pad);
+    }
+}
+
+int doom_vsnprintf(char* buf, int size, const char* fmt, va_list ap)
+{
+    doom_fmt_out_t out;
+    out.buf = buf;
+    out.size = size;
+    out.pos = 0;
+
+    if (!fmt)
+    {
+        if (buf && size > 0) buf[0] = '\0';
+        return 0;
+    }
+
+    while (*fmt)
+    {
+        int flags = 0;
+        int width = 0;
+        int prec = -1;
+        int is_long = 0;
+        char spec;
+
+        if (*fmt != '%')
+        {
+            doom_fmt_putc(&out, *fmt++);
+            continue;
+        }
+        fmt++;
+
+        /* Flags */
+        for (;;)
+        {
+            if (*fmt == '-') flags |= DOOM_FMT_LEFT;
+            else if (*fmt == '+') flags |= DOOM_FMT_PLUS;
+            else if (*fmt == ' ') flags |= DOOM_FMT_SPACE;
+            else if (*fmt == '#') flags |= DOOM_FMT_ALT;
+            else if (*fmt == '0') flags |= DOOM_FMT_ZERO;
+            else break;
+            fmt++;
+        }
+
+        /* Width */
+        if (*fmt == '*')
+        {
+            fmt++;
+            width = va_arg(ap, int);
+            if (width < 0)
+            {
+                flags |= DOOM_FMT_LEFT;
+                width = -width;
+            }
+        }
+        else
+        {
+            while (*fmt >= '0' && *fmt <= '9')
+            {
+                width = width * 10 + (*fmt - '0');
+                fmt++;
+            }
+        }
+
+        /* Precision */
+        if (*fmt == '.')
+        {
+            fmt++;
+            if (*fmt == '*')
+            {
+                fmt++;
+                prec = va_arg(ap, int);
+            }
+            else
+            {
+                prec = 0;
+                while (*fmt >= '0' && *fmt <= '9')
+                {
+                    prec = prec * 10 + (*fmt - '0');
+                    fmt++;
+                }
+            }
+        }
+
+        /* Length modifier */
+        if (*fmt == 'l')
+        {
+            is_long = 1;
+            fmt++;
+        }
+
+        spec = *fmt;
+        if (!spec) break;
+        fmt++;
+
+        if (prec >= 0 || (flags & DOOM_FMT_LEFT))
+        {
+            flags &= ~DOOM_FMT_ZERO;
+        }
+
+        switch (spec)
+        {
+            case 'd':
+            case 'i':
+            {
+                long v = is_long ? va_arg(ap, long) : (long)va_arg(ap, int);
+                int is_neg = v < 0;
+                size_t mag = is_neg ? ((size_t)(-(v + 1)) + (size_t)1) : (size_t)v;
+                doom_fmt_uint(&out, mag, 10, 0, is_neg, flags, width, prec);
+                break;
+            }
+            case 'u':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 10, 0, 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'x':
+            case 'X':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 16, spec == 'X', 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'o':
+            {
+                unsigned long v = is_long ? va_arg(ap, unsigned long) : (unsigned long)va_arg(ap, unsigned int);
+                doom_fmt_uint(&out, (size_t)v, 8, 0, 0, flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE), width, prec);
+                break;
+            }
+            case 'p':
+            {
+                void* p = va_arg(ap, void*);
+                doom_fmt_uint(&out, (size_t)p, 16, 0, 0, (flags & ~(DOOM_FMT_PLUS | DOOM_FMT_SPACE)) | DOOM_FMT_ALT, width, prec);
+                break;
+            }
+            case 'c':
+            {
+                char c = (char)va_arg(ap, int);
+                int pad = width > 1 ? width - 1 : 0;
+                if (!(flags & DOOM_FMT_LEFT)) doom_fmt_pad(&out, ' ', pad);
+                doom_fmt_putc(&out, c);
+                if (flags & DOOM_FMT_LEFT) doom_fmt_pad(&out, ' ', pad);
+                break;
+            }
+            case 's':
+            {
+                const char* s = va_arg(ap, const char*);
+                int slen = 0;
+                int pad;
+                int i;
+                if (!s) s = "(null)";
+                if (prec >= 0)
+                {
+                    while (slen < prec && s[slen] != '\0') slen++;
+                }
+                else
+                {
+                    slen = doom_strlen(s);
+                }
+                pad = width > slen ? width - slen : 0;
+                if (!(flags & DOOM_FMT_LEFT)) doom_fmt_pad(&out, ' ', pad);
+                for (i = 0; i < slen; i++) doom_fmt_putc(&out, s[i]);
+                if (flags & DOOM_FMT_LEFT) doom_fmt_pad(&out, ' ', pad);
+                break;
+            }
+            case '%':
+                doom_fmt_putc(&out, '%');
+                break;
+            default:
+                doom_fmt_putc(&out, '%');
+                doom_fmt_putc(&out, spec);
+                break;
+        }
+    }
+
+    if (buf && size > 0)
+    {
+        int term = out.pos < size ? out.pos : size - 1;
+        buf[term] = '\0';
+    }
+
+    return out.pos;
+}
+
+int doom_snprintf(char* buf, int size, const char* fmt, ...)
+{
+    int ret;
+    va_list ap;
+    va_start(ap, fmt);
+    ret = doom_vsnprintf(buf, size, fmt, ap);
+    va_end(ap);
+    return ret;
+}
+
+void doom_printf(const char* fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    doom_vsnprintf(buf, (int)sizeof(buf), fmt, ap);
+    va_end(ap);
+    doom_print(buf);
+}
+
 int doom_fprint(void* handle, const char* str)
 {
     return doom_write(handle, str, doom_strlen(str));
+}
+
+void doom_fprintf(void* handle, const char* fmt, ...)
+{
+    char buf[512];
+    va_list ap;
+    va_start(ap, fmt);
+    doom_vsnprintf(buf, (int)sizeof(buf), fmt, ap);
+    va_end(ap);
+    doom_fprint(handle, buf);
 }
 
 

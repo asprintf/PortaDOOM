@@ -180,10 +180,9 @@ void P_InitPicAnims(void)
             /*        animdefs[i].startname, */
             /*        animdefs[i].endname); */
             
-            doom_strcpy(error_buf, "Error: P_InitPicAnims: bad cycle from ");
-            doom_concat(error_buf, animdefs[i].startname);
-            doom_concat(error_buf, " to ");
-            doom_concat(error_buf, animdefs[i].endname);
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: P_InitPicAnims: bad cycle from %s to %s",
+                          animdefs[i].startname, animdefs[i].endname);
             I_Error(error_buf);
         }
 
@@ -1031,8 +1030,9 @@ void P_PlayerInSpecialSector(player_t* player)
             /*        sector->special); */
             
             
-            doom_strcpy(error_buf, "Error: P_PlayerInSpecialSector: unknown special ");
-            doom_concat(error_buf, doom_itoa(sector->special, 10));
+            doom_snprintf(error_buf, (int)sizeof(error_buf),
+                          "Error: P_PlayerInSpecialSector: unknown special %i",
+                          sector->special);
             I_Error(error_buf);
             break;
         }
