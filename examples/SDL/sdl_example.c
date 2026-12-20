@@ -16,6 +16,7 @@
 #include "../../PureDOOM.h"
 #else
 #include "DOOM/DOOM.h"
+#include "os/doom_os.h"
 #endif
 
 
@@ -278,6 +279,7 @@ int main(int argc, char** argv)
     midi_timer = SDL_AddTimer(0, tick_midi, NULL);
 
     // Initialize doom
+    doom_os_init();
     doom_init(argc, argv, DOOM_FLAG_MENU_DARKEN_BG);
 
     //-----------------------------------------------------------------------

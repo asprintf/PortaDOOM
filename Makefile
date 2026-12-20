@@ -82,6 +82,10 @@ DOOM_OBJS = \
 	src/DOOM/wi_stuff.o \
 	src/DOOM/z_zone.o
 
+OS_OBJS = \
+	src/os/doom_libc.o \
+	src/os/doom_posix.o
+
 all: libdoom.a pd_tests pd_tests_single
 
 libdoom.a: $(DOOM_OBJS)
@@ -90,8 +94,8 @@ libdoom.a: $(DOOM_OBJS)
 .c.o:
 	$(CC) $(CFLAGS) -c $< -o $@
 
-pd_tests: examples/Tests/tests.o libdoom.a
-	$(CC) $(CFLAGS) examples/Tests/tests.o libdoom.a $(LDFLAGS) -o pd_tests
+pd_tests: examples/Tests/tests.o $(OS_OBJS) libdoom.a
+	$(CC) $(CFLAGS) examples/Tests/tests.o $(OS_OBJS) libdoom.a $(LDFLAGS) -o pd_tests
 
 pd_tests_single: examples/Tests/tests.c PureDOOM.h
 	$(CC) $(CFLAGS) -DDOOM_EXAMPLE_USE_SINGLE_HEADER examples/Tests/tests.c $(LDFLAGS) -o pd_tests_single
@@ -101,4 +105,4 @@ test: pd_tests pd_tests_single
 	./pd_tests_single
 
 clean:
-	$(RM) $(DOOM_OBJS) examples/Tests/tests.o libdoom.a pd_tests pd_tests_single
+	$(RM) $(DOOM_OBJS) $(OS_OBJS) examples/Tests/tests.o libdoom.a pd_tests pd_tests_single

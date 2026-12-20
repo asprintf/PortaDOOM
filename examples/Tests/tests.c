@@ -3,6 +3,7 @@
 #include "../../PureDOOM.h"
 #else
 #include "DOOM/DOOM.h"
+#include "os/doom_os.h"
 #endif
 
 #include <stdio.h>
@@ -44,6 +45,7 @@ int main(int argc, char** argv)
     printf("Work dir: %s\n", buf);
 #endif
 
+    doom_os_init();
     doom_set_exit(doom_exit_override);
     doom_init(argc, argv, 0);
     printf("Doom initialized\n");
