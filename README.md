@@ -6,6 +6,10 @@ An **ANSI C89**, **endian-neutral**, **zero-dependency** fork of [PureDOOM](http
 - **Strict ANSI C89 (`-std=c89 -pedantic`)**: Removed C99-only constructs (`//` comments, `for`-loop initial declarations, mixed declarations/statements, `0b` binary literals, and `long long` in `FixedMul` / `doom_ptoa` / `NetbufferSize`).
 - **True Endian-Neutrality**: Eliminated `#ifdef __BIG_ENDIAN__` detection macros; WAD/lump/MUS/PCX reads and writes use explicit little-endian byte-shift helpers (`m_swap.h` / `m_swap.c`) that behave identically on little-endian, big-endian, and strict-alignment CPUs.
 - **Strict POSIX `Makefile`**: Uses `.POSIX:` and standard suffix rules with no GNU Make extensions.
+- **OS-Agnostic Freestanding Core**: `src/DOOM/` has zero `#include <...>` system headers and zero OS `#ifdef`s; OS backends live in `src/os/` (`doom_libc.c`, `doom_posix.c`, `doom_win32.c`).
+- **Zero-Malloc Fixed-Buffer Heap**: `doom_set_heap(void* buf, int size)` provides an internal coalescing block allocator so DOOM can run with zero OS `malloc`/`free`.
+- **Stateless VFS Abstraction**: `doom_set_vfs(const doom_vfs_t* vfs)` supports offset-based `read`/`write`/`size` callbacks with `user_data`.
+- **Self-Contained Formatting**: Freestanding C89 `doom_vsnprintf`, `doom_snprintf`, `doom_printf`, and `doom_fprintf`.
 - **Verified Targets**: Passes headless framebuffer verification (`make test`) on:
   - `x86_64` (64-bit little-endian)
   - `powerpc64-linux-musl` via `qemu-ppc64` (64-bit big-endian)
@@ -90,6 +94,8 @@ If your microwave doesn't have these headers, you can override their default imp
 ```c
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
+void doom_set_heap(void* buf, int size);
+void doom_set_vfs(const doom_vfs_t* vfs);
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
                       doom_read_fn read_fn,
