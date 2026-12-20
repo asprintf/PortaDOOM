@@ -12,7 +12,7 @@
 #if !defined(WIN32)
 #include <unistd.h>
 #else
-#include <Windows.h>
+#include <windows.h>
 #endif
 
 /* Very simple unit test. We run it for 175 frames, */
