@@ -177,11 +177,13 @@ void W_AddFile(char* filename)
 
 
     /* Fill in lumpinfo */
-    static int previous_realloc_size = 1;
-    void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
-    doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
-    previous_realloc_size = numlumps * sizeof(lumpinfo_t);
-    lumpinfo = new_lumpinfo;
+    {
+        static int previous_realloc_size = 1;
+        void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
+        doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
+        previous_realloc_size = numlumps * sizeof(lumpinfo_t);
+        lumpinfo = new_lumpinfo;
+    }
 
     if (!lumpinfo)
         I_Error("Error: Couldn't realloc lumpinfo");

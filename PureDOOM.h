@@ -659,7 +659,7 @@ void doom_mouse_move(int delta_x, int delta_y);
 "HOSTAGE."
 
 /* After level 11, put this: */
-#define C2TEXT \
+#define C2TEXT_1 \
 "YOU HAVE WON! YOUR VICTORY HAS ENABLED\n" \
 "HUMANKIND TO EVACUATE EARTH AND ESCAPE\n"\
 "THE NIGHTMARE.  NOW YOU ARE THE ONLY\n"\
@@ -668,7 +668,9 @@ void doom_mouse_move(int delta_x, int delta_y);
 "AND EVIL SPIRITS ARE YOUR ONLY NEIGHBORS.\n"\
 "YOU SIT BACK AND WAIT FOR DEATH, CONTENT\n"\
 "THAT YOU HAVE SAVED YOUR SPECIES.\n"\
-"\n"\
+"\n"
+
+#define C2TEXT_2 \
 "BUT THEN, EARTH CONTROL BEAMS DOWN A\n"\
 "MESSAGE FROM SPACE: \"SENSORS HAVE LOCATED\n"\
 "THE SOURCE OF THE ALIEN INVASION. IF YOU\n"\
@@ -677,6 +679,8 @@ void doom_mouse_move(int delta_x, int delta_y);
 "YOUR OWN HOME CITY, NOT FAR FROM THE\n"\
 "STARPORT.\" SLOWLY AND PAINFULLY YOU GET\n"\
 "UP AND RETURN TO THE FRAY."
+
+#define C2TEXT C2TEXT_1 C2TEXT_2
 
 
 /* After level 20, put this: */
@@ -4851,7 +4855,7 @@ extern int ticdup;
 
 
 /* Init at program start... */
-void I_InitSound();
+void I_InitSound(void);
 
 /* ... update sound buffer and audio device at runtime... */
 void I_UpdateSound(void);
@@ -4866,7 +4870,7 @@ void I_ShutdownSound(void);
 /* */
 
 /* Initialize channels? */
-void I_SetChannels();
+void I_SetChannels(void);
 
 /* Get raw data lump index for sound descriptor. */
 int I_GetSfxLumpNum(sfxinfo_t* sfxinfo);
@@ -4916,7 +4920,7 @@ void I_StopSong(int handle);
 void I_UnRegisterSong(int handle);
 
 /* Get next MIDI message */
-unsigned long I_TickSong();
+unsigned long I_TickSong(void);
 
 
 #endif
@@ -7028,8 +7032,8 @@ doom_getenv_fn doom_getenv = 0;
 
 void D_DoomLoop(void);
 void D_UpdateWipe(void);
-void I_UpdateSound();
-unsigned long I_TickSong();
+void I_UpdateSound(void);
+unsigned long I_TickSong(void);
 
 
 static void doom_print_noop(const char* str) { (void)str; }
@@ -11318,7 +11322,8 @@ char* e3text = E3TEXT;
 char* e4text = E4TEXT;
 
 char* c1text = C1TEXT;
-char* c2text = C2TEXT;
+static char c2text_buf[640];
+char* c2text = c2text_buf;
 char* c3text = C3TEXT;
 char* c4text = C4TEXT;
 char* c5text = C5TEXT;
@@ -11447,6 +11452,7 @@ void F_StartFinale(void)
                     break;
                 case 11:
                     finaleflat = "RROCK14";
+                    doom_snprintf(c2text_buf, (int)sizeof(c2text_buf), "%s%s", C2TEXT_1, C2TEXT_2);
                     finaletext = c2text;
                     break;
                 case 20:
@@ -15016,7 +15022,7 @@ int queue_midi_head = 0;
 int queue_midi_tail = 0;
 
 
-void TickSong();
+void TickSong(void);
 
 
 /* */
@@ -15214,7 +15220,7 @@ int addsfx(int sfxid, int volume, int step, int seperation)
 /* version. */
 /* See soundserver initdata(). */
 /* */
-void I_SetChannels()
+void I_SetChannels(void)
 {
     /* Init internal lookups (raw data, mixing buffer, channels). */
     /* This function sets up internal lookups used during */
@@ -15746,7 +15752,7 @@ void I_ShutdownSound(void)
 }
 
 
-void I_InitSound()
+void I_InitSound(void)
 {
     int i;
 
@@ -15863,7 +15869,7 @@ int I_QrySongPlaying(int handle)
 }
 
 
-unsigned long I_TickSong()
+unsigned long I_TickSong(void)
 {
     unsigned long midi_event = 0;
 
@@ -21048,7 +21054,7 @@ typedef struct menu_s
     short numitems; /* # of menu items */
     struct menu_s* prevMenu; /* previous menu */
     menuitem_t* menuitems; /* menu items */
-    void (*routine)(); /* draw routine */
+    void (*routine)(void); /* draw routine */
     short x;
     short y; /* x,y of menu */
     short lastOn; /* last item user was on in menu */
@@ -21278,7 +21284,7 @@ void M_WriteText(int x, int y, char* string);
 int  M_StringWidth(char* string);
 int  M_StringHeight(char* string);
 void M_StartControlPanel(void);
-void M_StartMessage(char* string, void* routine, doom_boolean input);
+void M_StartMessage(char* string, void (*routine)(int), doom_boolean input);
 void M_StopMessage(void);
 void M_ClearMenus(void);
 void M_DrawMouseOptions(void);
@@ -22230,6 +22236,9 @@ void M_Episode(int choice)
 /* */
 void M_DrawOptions(void)
 {
+    extern int crosshair;
+    extern int always_run;
+
     V_DrawPatchDirect(108, 15, 0, W_CacheLumpName("M_OPTTTL", PU_CACHE));
 
     /*V_DrawPatchDirect (OptionsDef.x + 175,OptionsDef.y+LINEHEIGHT*detail,0, */
@@ -22238,11 +22247,9 @@ void M_DrawOptions(void)
     V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * messages, 0,
                       W_CacheLumpName(msgNames[showMessages], PU_CACHE));
 
-    extern int crosshair;
     V_DrawPatchDirect(OptionsDef.x + 131, OptionsDef.y + LINEHEIGHT * crosshair_opt, 0,
                       W_CacheLumpName(msgNames[crosshair], PU_CACHE));
 
-    extern int always_run;
     V_DrawPatchDirect(OptionsDef.x + 147, OptionsDef.y + LINEHEIGHT * always_run_opt, 0,
                       W_CacheLumpName(msgNames[always_run], PU_CACHE));
 
@@ -22516,7 +22523,7 @@ void M_DrawSelCell(menu_t* menu, int item)
 }
 
 
-void M_StartMessage(char* string, void* routine, doom_boolean input)
+void M_StartMessage(char* string, void (*routine)(int), doom_boolean input)
 {
     messageLastMenuActive = menuactive;
     messageToPrint = 1;
@@ -23372,7 +23379,7 @@ default_t defaults[] =
 };
 
 
-int numdefaults = sizeof(defaults) / sizeof(default_t);;
+int numdefaults = sizeof(defaults) / sizeof(default_t);
 char* defaultfile;
 
 
@@ -31502,6 +31509,7 @@ doom_boolean P_CheckAmmo(player_t* player)
 void P_FireWeapon(player_t* player)
 {
     statenum_t newstate;
+    pspdef_t* psp;
 
     if (!P_CheckAmmo(player))
         return;
@@ -31512,7 +31520,6 @@ void P_FireWeapon(player_t* player)
     P_NoiseAlert(player->mo, player->mo);
 
     /* [pd] Stop gun bobbing when shooting */
-    pspdef_t* psp;
     psp = &player->psprites[ps_weapon];
     psp->sx = FRACUNIT;
     psp->sy = WEAPONTOP;
@@ -32064,7 +32071,7 @@ void P_MovePsprites(player_t* player)
     player->psprites[ps_flash].sx = player->psprites[ps_weapon].sx;
     player->psprites[ps_flash].sy = player->psprites[ps_weapon].sy;
 }
-#define PADSAVEP() save_p += (4 - ((long long)save_p & 3)) & 3
+#define PADSAVEP() save_p += (4 - ((size_t)save_p & 3)) & 3
 
 
 byte* save_p;
@@ -32130,7 +32137,7 @@ void P_UnArchivePlayers(void)
             if (players[i].psprites[j].state)
             {
                 players[i].psprites[j].state
-                    = &states[(long long)players[i].psprites[j].state];
+                    = &states[(size_t)players[i].psprites[j].state];
             }
         }
     }
@@ -32322,11 +32329,11 @@ void P_UnArchiveThinkers(void)
                 mobj = Z_Malloc(sizeof(*mobj), PU_LEVEL, 0);
                 doom_memcpy(mobj, save_p, sizeof(*mobj));
                 save_p += sizeof(*mobj);
-                mobj->state = &states[(long long)mobj->state];
+                mobj->state = &states[(size_t)mobj->state];
                 mobj->target = 0;
                 if (mobj->player)
                 {
-                    mobj->player = &players[(long long)mobj->player - 1];
+                    mobj->player = &players[(size_t)mobj->player - 1];
                     mobj->player->mo = mobj;
                 }
                 P_SetThingPosition(mobj);
@@ -32522,7 +32529,7 @@ void P_UnArchiveSpecials(void)
                 ceiling = Z_Malloc(sizeof(*ceiling), PU_LEVEL, 0);
                 doom_memcpy(ceiling, save_p, sizeof(*ceiling));
                 save_p += sizeof(*ceiling);
-                ceiling->sector = &sectors[(long long)ceiling->sector];
+                ceiling->sector = &sectors[(size_t)ceiling->sector];
                 ceiling->sector->specialdata = ceiling;
 
                 if (ceiling->thinker.function.acp1)
@@ -32537,7 +32544,7 @@ void P_UnArchiveSpecials(void)
                 door = Z_Malloc(sizeof(*door), PU_LEVEL, 0);
                 doom_memcpy(door, save_p, sizeof(*door));
                 save_p += sizeof(*door);
-                door->sector = &sectors[(long long)door->sector];
+                door->sector = &sectors[(size_t)door->sector];
                 door->sector->specialdata = door;
                 door->thinker.function.acp1 = (actionf_p1)T_VerticalDoor;
                 P_AddThinker(&door->thinker);
@@ -32548,7 +32555,7 @@ void P_UnArchiveSpecials(void)
                 floor = Z_Malloc(sizeof(*floor), PU_LEVEL, 0);
                 doom_memcpy(floor, save_p, sizeof(*floor));
                 save_p += sizeof(*floor);
-                floor->sector = &sectors[(long long)floor->sector];
+                floor->sector = &sectors[(size_t)floor->sector];
                 floor->sector->specialdata = floor;
                 floor->thinker.function.acp1 = (actionf_p1)T_MoveFloor;
                 P_AddThinker(&floor->thinker);
@@ -32559,7 +32566,7 @@ void P_UnArchiveSpecials(void)
                 plat = Z_Malloc(sizeof(*plat), PU_LEVEL, 0);
                 doom_memcpy(plat, save_p, sizeof(*plat));
                 save_p += sizeof(*plat);
-                plat->sector = &sectors[(long long)plat->sector];
+                plat->sector = &sectors[(size_t)plat->sector];
                 plat->sector->specialdata = plat;
 
                 if (plat->thinker.function.acp1)
@@ -32574,7 +32581,7 @@ void P_UnArchiveSpecials(void)
                 flash = Z_Malloc(sizeof(*flash), PU_LEVEL, 0);
                 doom_memcpy(flash, save_p, sizeof(*flash));
                 save_p += sizeof(*flash);
-                flash->sector = &sectors[(long long)flash->sector];
+                flash->sector = &sectors[(size_t)flash->sector];
                 flash->thinker.function.acp1 = (actionf_p1)T_LightFlash;
                 P_AddThinker(&flash->thinker);
                 break;
@@ -32584,7 +32591,7 @@ void P_UnArchiveSpecials(void)
                 strobe = Z_Malloc(sizeof(*strobe), PU_LEVEL, 0);
                 doom_memcpy(strobe, save_p, sizeof(*strobe));
                 save_p += sizeof(*strobe);
-                strobe->sector = &sectors[(long long)strobe->sector];
+                strobe->sector = &sectors[(size_t)strobe->sector];
                 strobe->thinker.function.acp1 = (actionf_p1)T_StrobeFlash;
                 P_AddThinker(&strobe->thinker);
                 break;
@@ -32594,7 +32601,7 @@ void P_UnArchiveSpecials(void)
                 glow = Z_Malloc(sizeof(*glow), PU_LEVEL, 0);
                 doom_memcpy(glow, save_p, sizeof(*glow));
                 save_p += sizeof(*glow);
-                glow->sector = &sectors[(long long)glow->sector];
+                glow->sector = &sectors[(size_t)glow->sector];
                 glow->thinker.function.acp1 = (actionf_p1)T_Glow;
                 P_AddThinker(&glow->thinker);
                 break;
@@ -36998,7 +37005,7 @@ void R_InitColormaps(void)
     lump = W_GetNumForName("COLORMAP");
     length = W_LumpLength(lump) + 255;
     colormaps = Z_Malloc(length, PU_STATIC, 0);
-    colormaps = (byte*)(((unsigned long long)colormaps + 255) & ~0xff);
+    colormaps = (byte*)(((size_t)colormaps + 255) & ~(size_t)0xff);
     W_ReadLump(lump, colormaps);
 }
 
@@ -37522,7 +37529,7 @@ void R_InitTranslationTables(void)
     int i;
 
     translationtables = Z_Malloc(256 * 3 + 255, PU_STATIC, 0);
-    translationtables = (byte*)(((unsigned long long)translationtables + 255) & ~255);
+    translationtables = (byte*)(((size_t)translationtables + 255) & ~(size_t)255);
 
     /* translate just the 16 green colors */
     for (i = 0; i < 256; i++)
@@ -45634,11 +45641,13 @@ void W_AddFile(char* filename)
 
 
     /* Fill in lumpinfo */
-    static int previous_realloc_size = 1;
-    void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
-    doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
-    previous_realloc_size = numlumps * sizeof(lumpinfo_t);
-    lumpinfo = new_lumpinfo;
+    {
+        static int previous_realloc_size = 1;
+        void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
+        doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
+        previous_realloc_size = numlumps * sizeof(lumpinfo_t);
+        lumpinfo = new_lumpinfo;
+    }
 
     if (!lumpinfo)
         I_Error("Error: Couldn't realloc lumpinfo");
@@ -48137,7 +48146,7 @@ void Z_ChangeTag2(void* ptr, int tag)
     if (block->id != ZONEID)
         I_Error("Error: Z_ChangeTag: freed a pointer without ZONEID");
 
-    if (tag >= PU_PURGELEVEL && (unsigned long long)block->user < 0x100)
+    if (tag >= PU_PURGELEVEL && (size_t)block->user < 0x100)
         I_Error("Error: Z_ChangeTag: an owner is required for purgable blocks");
 
     block->tag = tag;

@@ -163,7 +163,7 @@ int queue_midi_head = 0;
 int queue_midi_tail = 0;
 
 
-void TickSong();
+void TickSong(void);
 
 
 /* */
@@ -361,7 +361,7 @@ int addsfx(int sfxid, int volume, int step, int seperation)
 /* version. */
 /* See soundserver initdata(). */
 /* */
-void I_SetChannels()
+void I_SetChannels(void)
 {
     /* Init internal lookups (raw data, mixing buffer, channels). */
     /* This function sets up internal lookups used during */
@@ -893,7 +893,7 @@ void I_ShutdownSound(void)
 }
 
 
-void I_InitSound()
+void I_InitSound(void)
 {
     int i;
 
@@ -1010,7 +1010,7 @@ int I_QrySongPlaying(int handle)
 }
 
 
-unsigned long I_TickSong()
+unsigned long I_TickSong(void)
 {
     unsigned long midi_event = 0;
 

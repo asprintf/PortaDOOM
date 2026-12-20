@@ -42,8 +42,8 @@ doom_getenv_fn doom_getenv = 0;
 
 void D_DoomLoop(void);
 void D_UpdateWipe(void);
-void I_UpdateSound();
-unsigned long I_TickSong();
+void I_UpdateSound(void);
+unsigned long I_TickSong(void);
 
 
 static void doom_print_noop(const char* str) { (void)str; }

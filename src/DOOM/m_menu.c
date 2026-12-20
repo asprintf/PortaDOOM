@@ -74,7 +74,7 @@ typedef struct menu_s
     short numitems; /* # of menu items */
     struct menu_s* prevMenu; /* previous menu */
     menuitem_t* menuitems; /* menu items */
-    void (*routine)(); /* draw routine */
+    void (*routine)(void); /* draw routine */
     short x;
     short y; /* x,y of menu */
     short lastOn; /* last item user was on in menu */
@@ -304,7 +304,7 @@ void M_WriteText(int x, int y, char* string);
 int  M_StringWidth(char* string);
 int  M_StringHeight(char* string);
 void M_StartControlPanel(void);
-void M_StartMessage(char* string, void* routine, doom_boolean input);
+void M_StartMessage(char* string, void (*routine)(int), doom_boolean input);
 void M_StopMessage(void);
 void M_ClearMenus(void);
 void M_DrawMouseOptions(void);
@@ -1256,6 +1256,9 @@ void M_Episode(int choice)
 /* */
 void M_DrawOptions(void)
 {
+    extern int crosshair;
+    extern int always_run;
+
     V_DrawPatchDirect(108, 15, 0, W_CacheLumpName("M_OPTTTL", PU_CACHE));
 
     /*V_DrawPatchDirect (OptionsDef.x + 175,OptionsDef.y+LINEHEIGHT*detail,0, */
@@ -1264,11 +1267,9 @@ void M_DrawOptions(void)
     V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * messages, 0,
                       W_CacheLumpName(msgNames[showMessages], PU_CACHE));
 
-    extern int crosshair;
     V_DrawPatchDirect(OptionsDef.x + 131, OptionsDef.y + LINEHEIGHT * crosshair_opt, 0,
                       W_CacheLumpName(msgNames[crosshair], PU_CACHE));
 
-    extern int always_run;
     V_DrawPatchDirect(OptionsDef.x + 147, OptionsDef.y + LINEHEIGHT * always_run_opt, 0,
                       W_CacheLumpName(msgNames[always_run], PU_CACHE));
 
@@ -1542,7 +1543,7 @@ void M_DrawSelCell(menu_t* menu, int item)
 }
 
 
-void M_StartMessage(char* string, void* routine, doom_boolean input)
+void M_StartMessage(char* string, void (*routine)(int), doom_boolean input)
 {
     messageLastMenuActive = menuactive;
     messageToPrint = 1;

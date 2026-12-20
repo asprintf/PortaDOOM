@@ -62,7 +62,8 @@ char* e3text = E3TEXT;
 char* e4text = E4TEXT;
 
 char* c1text = C1TEXT;
-char* c2text = C2TEXT;
+static char c2text_buf[640];
+char* c2text = c2text_buf;
 char* c3text = C3TEXT;
 char* c4text = C4TEXT;
 char* c5text = C5TEXT;
@@ -191,6 +192,7 @@ void F_StartFinale(void)
                     break;
                 case 11:
                     finaleflat = "RROCK14";
+                    doom_snprintf(c2text_buf, (int)sizeof(c2text_buf), "%s%s", C2TEXT_1, C2TEXT_2);
                     finaletext = c2text;
                     break;
                 case 20:

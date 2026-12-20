@@ -214,6 +214,7 @@ doom_boolean P_CheckAmmo(player_t* player)
 void P_FireWeapon(player_t* player)
 {
     statenum_t newstate;
+    pspdef_t* psp;
 
     if (!P_CheckAmmo(player))
         return;
@@ -224,7 +225,6 @@ void P_FireWeapon(player_t* player)
     P_NoiseAlert(player->mo, player->mo);
 
     /* [pd] Stop gun bobbing when shooting */
-    pspdef_t* psp;
     psp = &player->psprites[ps_weapon];
     psp->sx = FRACUNIT;
     psp->sy = WEAPONTOP;

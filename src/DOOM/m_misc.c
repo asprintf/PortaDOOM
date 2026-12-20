@@ -190,7 +190,7 @@ default_t defaults[] =
 };
 
 
-int numdefaults = sizeof(defaults) / sizeof(default_t);;
+int numdefaults = sizeof(defaults) / sizeof(default_t);
 char* defaultfile;
 
 
