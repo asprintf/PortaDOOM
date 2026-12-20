@@ -289,11 +289,11 @@ int main(int argc, char** argv)
     SDL_ResumeAudioStreamDevice(audio_stream);
     int done = 0;
     int active_mouse = 1; // Dev allow us to take mouse out of window
+    float mouse_accum_x = 0.0f;
+    float mouse_accum_y = 0.0f;
     while (!done)
     {
         SDL_Event e;
-        Sint32 mouse_motion_x = 0;
-        Sint32 mouse_motion_y = 0;
         while (SDL_PollEvent(&e))
         {
             switch (e.type)
@@ -329,8 +329,8 @@ int main(int argc, char** argv)
                 case SDL_EVENT_MOUSE_MOTION:
                     if (active_mouse)
                     {
-                        mouse_motion_x += e.motion.xrel;
-                        mouse_motion_y += e.motion.yrel;
+                        mouse_accum_x += e.motion.xrel;
+                        mouse_accum_y += e.motion.yrel;
                     }
                     break;
             }
@@ -338,8 +338,16 @@ int main(int argc, char** argv)
         }
         if (done) break;
 
-        if (mouse_motion_x || mouse_motion_y)
-            doom_mouse_move(mouse_motion_x * 4, mouse_motion_y * 4);
+        {
+            int dx = (int)mouse_accum_x;
+            int dy = (int)mouse_accum_y;
+            if (dx || dy)
+            {
+                doom_mouse_move(dx * 4, dy * 4);
+                mouse_accum_x -= (float)dx;
+                mouse_accum_y -= (float)dy;
+            }
+        }
         
         SDL_LockMutex(audio_lock);
         doom_update();
