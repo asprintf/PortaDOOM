@@ -1,25 +1,25 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Handles WAD file header, directory, lump I/O.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Handles WAD file header, directory, lump I/O. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -31,14 +31,14 @@
 #include "w_wad.h"
 
 
-// #define strcmpi strcasecmp
+/* #define strcmpi strcasecmp */
 
 
-//
-// GLOBALS
-//
+/* */
+/* GLOBALS */
+/* */
 
-// Location of each lump on disk.
+/* Location of each lump on disk. */
 lumpinfo_t* lumpinfo;
 int numlumps;
 void** lumpcache;
@@ -64,7 +64,7 @@ void ExtractFileBase(char* path, char* dest)
 
     src = path + doom_strlen(path) - 1;
 
-    // back up until a \ or the start
+    /* back up until a \ or the start */
     while (src != path
            && *(src - 1) != '\\'
            && *(src - 1) != '/')
@@ -72,7 +72,7 @@ void ExtractFileBase(char* path, char* dest)
         src--;
     }
 
-    // copy up to eight characters
+    /* copy up to eight characters */
     doom_memset(dest, 0, 8);
     length = 0;
 
@@ -80,7 +80,7 @@ void ExtractFileBase(char* path, char* dest)
     {
         if (++length == 9)
         {
-            //I_Error("Error: Filename base of %s >8 chars", path);
+            /*I_Error("Error: Filename base of %s >8 chars", path); */
             doom_strcpy(error_buf, "Error: Filename base of ");
             doom_concat(error_buf, path);
             doom_concat(error_buf, " >8 chars");
@@ -92,22 +92,22 @@ void ExtractFileBase(char* path, char* dest)
 }
 
 
-//
-// LUMP BASED ROUTINES.
-//
+/* */
+/* LUMP BASED ROUTINES. */
+/* */
 
-//
-// W_AddFile
-// All files are optional, but at least one file must be
-//  found (PWAD, if all required lumps are present).
-// Files with a .wad extension are wadlink files
-//  with multiple lumps.
-// Other files are single lumps with the base filename
-//  for the lump name.
-//
-// If filename starts with a tilde, the file is handled
-//  specially to allow map reloads.
-// But: the reload feature is a fragile hack...
+/* */
+/* W_AddFile */
+/* All files are optional, but at least one file must be */
+/*  found (PWAD, if all required lumps are present). */
+/* Files with a .wad extension are wadlink files */
+/*  with multiple lumps. */
+/* Other files are single lumps with the base filename */
+/*  for the lump name. */
+/* */
+/* If filename starts with a tilde, the file is handled */
+/*  specially to allow map reloads. */
+/* But: the reload feature is a fragile hack... */
 void W_AddFile(char* filename)
 {
     wadinfo_t header;
@@ -121,9 +121,9 @@ void W_AddFile(char* filename)
     void* storehandle;
     void* allocated = 0;
 
-    // open the file and add to directory
+    /* open the file and add to directory */
 
-    // handle reload indicator.
+    /* handle reload indicator. */
     if (filename[0] == '~')
     {
         filename++;
@@ -133,14 +133,14 @@ void W_AddFile(char* filename)
 
     if ((handle = doom_open(filename, "rb")) == 0)
     {
-        //doom_print(" couldn't open %s\n", filename);
+        /*doom_print(" couldn't open %s\n", filename); */
         doom_print(" couldn't open ");
         doom_print(filename);
         doom_print("\n");
         return;
     }
 
-    //doom_print(" adding %s\n", filename);
+    /*doom_print(" adding %s\n", filename); */
     doom_print(" adding ");
     doom_print(filename);
     doom_print("\n");
@@ -148,10 +148,10 @@ void W_AddFile(char* filename)
 
     if (doom_strcasecmp(filename + doom_strlen(filename) - 3, "wad"))
     {
-        // single lump file
+        /* single lump file */
         fileinfo = &singleinfo;
         singleinfo.filepos = 0;
-        //singleinfo.size = LONG(filelength(handle));
+        /*singleinfo.size = LONG(filelength(handle)); */
         doom_seek(handle, 0, DOOM_SEEK_END);
         singleinfo.size = doom_tell(handle);
         doom_seek(handle, 0, DOOM_SEEK_SET);
@@ -160,22 +160,22 @@ void W_AddFile(char* filename)
     }
     else
     {
-        // WAD file
+        /* WAD file */
         doom_read(handle, &header, sizeof(header));
         if (doom_strncmp(header.identification, "IWAD", 4))
         {
-            // Homebrew levels?
+            /* Homebrew levels? */
             if (doom_strncmp(header.identification, "PWAD", 4))
             {
-                //I_Error("Error: Wad file %s doesn't have IWAD "
-                //        "or PWAD id\n", filename);
+                /*I_Error("Error: Wad file %s doesn't have IWAD " */
+                /*        "or PWAD id\n", filename); */
                 doom_strcpy(error_buf, "Error: Wad file ");
                 doom_concat(error_buf, filename);
                 doom_concat(error_buf, " doesn't have IWAD or PWAD id\n");
                 I_Error(error_buf);
             }
 
-            // ???modifiedgame = true;                
+            /* ???modifiedgame = true;                 */
         }
         header.numlumps = LONG(header.numlumps);
         header.infotableofs = LONG(header.infotableofs);
@@ -187,7 +187,7 @@ void W_AddFile(char* filename)
     }
 
 
-    // Fill in lumpinfo
+    /* Fill in lumpinfo */
     static int previous_realloc_size = 1;
     void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
     doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
@@ -216,11 +216,11 @@ void W_AddFile(char* filename)
 }
 
 
-//
-// W_Reload
-// Flushes any of the reloadable lumps in memory
-//  and reloads the directory.
-//
+/* */
+/* W_Reload */
+/* Flushes any of the reloadable lumps in memory */
+/*  and reloads the directory. */
+/* */
 void W_Reload(void)
 {
     wadinfo_t header;
@@ -236,7 +236,7 @@ void W_Reload(void)
 
     if ((handle = doom_open(reloadname, "rb")) == 0)
     {
-        //I_Error("Error: W_Reload: couldn't open %s", reloadname);
+        /*I_Error("Error: W_Reload: couldn't open %s", reloadname); */
         doom_strcpy(error_buf, "Error: W_Reload: couldn't open ");
         doom_concat(error_buf, reloadname);
         I_Error(error_buf);
@@ -250,7 +250,7 @@ void W_Reload(void)
     doom_seek(handle, header.infotableofs, DOOM_SEEK_SET);
     doom_read(handle, fileinfo, length);
 
-    // Fill in lumpinfo
+    /* Fill in lumpinfo */
     lump_p = &lumpinfo[reloadlump];
 
     for (i = reloadlump;
@@ -270,27 +270,27 @@ void W_Reload(void)
 }
 
 
-//
-// W_InitMultipleFiles
-// Pass a null terminated list of files to use.
-// All files are optional, but at least one file
-//  must be found.
-// Files with a .wad extension are idlink files
-//  with multiple lumps.
-// Other files are single lumps with the base filename
-//  for the lump name.
-// Lump names can appear multiple times.
-// The name searcher looks backwards, so a later file
-//  does override all earlier ones.
-//
+/* */
+/* W_InitMultipleFiles */
+/* Pass a null terminated list of files to use. */
+/* All files are optional, but at least one file */
+/*  must be found. */
+/* Files with a .wad extension are idlink files */
+/*  with multiple lumps. */
+/* Other files are single lumps with the base filename */
+/*  for the lump name. */
+/* Lump names can appear multiple times. */
+/* The name searcher looks backwards, so a later file */
+/*  does override all earlier ones. */
+/* */
 void W_InitMultipleFiles(char** filenames)
 {
     int                size;
 
-    // open all the files, load headers, and count lumps
+    /* open all the files, load headers, and count lumps */
     numlumps = 0;
 
-    // will be realloced as lumps are added
+    /* will be realloced as lumps are added */
     lumpinfo = doom_malloc(1);
 
     for (; *filenames; filenames++)
@@ -299,7 +299,7 @@ void W_InitMultipleFiles(char** filenames)
     if (!numlumps)
         I_Error("Error: W_InitFiles: no files found");
 
-    // set up caching
+    /* set up caching */
     size = numlumps * sizeof(*lumpcache);
     lumpcache = doom_malloc(size);
 
@@ -310,10 +310,10 @@ void W_InitMultipleFiles(char** filenames)
 }
 
 
-//
-// W_InitFile
-// Just initialize from a single file.
-//
+/* */
+/* W_InitFile */
+/* Just initialize from a single file. */
+/* */
 void W_InitFile(char* filename)
 {
     char* names[2];
@@ -324,19 +324,19 @@ void W_InitFile(char* filename)
 }
 
 
-//
-// W_NumLumps
-//
+/* */
+/* W_NumLumps */
+/* */
 int W_NumLumps(void)
 {
     return numlumps;
 }
 
 
-//
-// W_CheckNumForName
-// Returns -1 if name not found.
-//
+/* */
+/* W_CheckNumForName */
+/* Returns -1 if name not found. */
+/* */
 int W_CheckNumForName(char* name)
 {
     union
@@ -349,20 +349,20 @@ int W_CheckNumForName(char* name)
     int v2;
     lumpinfo_t* lump_p;
 
-    // make the name into two integers for easy compares
+    /* make the name into two integers for easy compares */
     doom_strncpy(name8.s, name, 8);
 
-    // in case the name was a fill 8 chars
+    /* in case the name was a fill 8 chars */
     name8.s[8] = 0;
 
-    // case insensitive
+    /* case insensitive */
     doom_strupr(name8.s);
 
     v1 = name8.x[0];
     v2 = name8.x[1];
 
 
-    // scan backwards so patch lump files take precedence
+    /* scan backwards so patch lump files take precedence */
     lump_p = lumpinfo + numlumps;
 
     while (lump_p-- != lumpinfo)
@@ -374,15 +374,15 @@ int W_CheckNumForName(char* name)
         }
     }
 
-    // TFB. Not found.
+    /* TFB. Not found. */
     return -1;
 }
 
 
-//
-// W_GetNumForName
-// Calls W_CheckNumForName, but bombs out if not found.
-//
+/* */
+/* W_GetNumForName */
+/* Calls W_CheckNumForName, but bombs out if not found. */
+/* */
 int W_GetNumForName(char* name)
 {
     int i;
@@ -393,12 +393,12 @@ int W_GetNumForName(char* name)
     {
         if (doom_strcmp(name, "HELP2") == 0)
         {
-            name = "HELP1"; // Ultimate Doom EXE was modified to use this instead
+            name = "HELP1"; /* Ultimate Doom EXE was modified to use this instead */
             i = W_CheckNumForName(name);
         }
         if (i == -1)
         {
-            //I_Error("Error: W_GetNumForName, %s not found!", name);
+            /*I_Error("Error: W_GetNumForName, %s not found!", name); */
             doom_strcpy(error_buf, "Error: W_GetNumForName, ");
             doom_concat(error_buf, name);
             doom_concat(error_buf, " not found!");
@@ -410,15 +410,15 @@ int W_GetNumForName(char* name)
 }
 
 
-//
-// W_LumpLength
-// Returns the buffer size needed to load the given lump.
-//
+/* */
+/* W_LumpLength */
+/* Returns the buffer size needed to load the given lump. */
+/* */
 int W_LumpLength(int lump)
 {
     if (lump >= numlumps)
     {
-        //I_Error("Error: W_LumpLength: %i >= numlumps", lump);
+        /*I_Error("Error: W_LumpLength: %i >= numlumps", lump); */
         doom_strcpy(error_buf, "Error: W_LumpLength: ");
         doom_concat(error_buf, doom_itoa(lump, 10));
         doom_concat(error_buf, " >= numlumps");
@@ -429,11 +429,11 @@ int W_LumpLength(int lump)
 }
 
 
-//
-// W_ReadLump
-// Loads the lump into the given buffer,
-//  which must be >= W_LumpLength().
-//
+/* */
+/* W_ReadLump */
+/* Loads the lump into the given buffer, */
+/*  which must be >= W_LumpLength(). */
+/* */
 void W_ReadLump(int lump, void* dest)
 {
     int c;
@@ -442,7 +442,7 @@ void W_ReadLump(int lump, void* dest)
 
     if (lump >= numlumps)
     {
-        //I_Error("Error: W_ReadLump: %i >= numlumps", lump);
+        /*I_Error("Error: W_ReadLump: %i >= numlumps", lump); */
         doom_strcpy(error_buf, "Error: W_ReadLump: ");
         doom_concat(error_buf, doom_itoa(lump, 10));
         doom_concat(error_buf, " >= numlump");
@@ -451,14 +451,14 @@ void W_ReadLump(int lump, void* dest)
 
     l = lumpinfo + lump;
 
-    // ??? I_BeginRead ();
+    /* ??? I_BeginRead (); */
 
     if (l->handle == 0)
     {
-        // reloadable file, so use open / read / close
+        /* reloadable file, so use open / read / close */
         if ((handle = doom_open(reloadname, "rb")) == 0)
         {
-            //I_Error("Error: W_ReadLump: couldn't open %s", reloadname);
+            /*I_Error("Error: W_ReadLump: couldn't open %s", reloadname); */
             doom_strcpy(error_buf, "Error: W_ReadLump: couldn't open ");
             doom_concat(error_buf, reloadname);
             I_Error(error_buf);
@@ -472,8 +472,8 @@ void W_ReadLump(int lump, void* dest)
 
     if (c < l->size)
     {
-        //I_Error("Error: W_ReadLump: only read %i of %i on lump %i",
-        //        c, l->size, lump);
+        /*I_Error("Error: W_ReadLump: only read %i of %i on lump %i", */
+        /*        c, l->size, lump); */
         doom_strcpy(error_buf, "Error: W_ReadLump: only read ");
         doom_concat(error_buf, doom_itoa(c, 10));
         doom_concat(error_buf, " of ");
@@ -486,20 +486,20 @@ void W_ReadLump(int lump, void* dest)
     if (l->handle == 0)
         doom_close(handle);
 
-    // ??? I_EndRead ();
+    /* ??? I_EndRead (); */
 }
 
 
-//
-// W_CacheLumpNum
-//
+/* */
+/* W_CacheLumpNum */
+/* */
 void* W_CacheLumpNum(int lump, int tag)
 {
     byte* ptr;
 
     if ((unsigned)lump >= (unsigned)numlumps)
     {
-        //I_Error("Error: W_CacheLumpNum: %i >= numlumps", lump);
+        /*I_Error("Error: W_CacheLumpNum: %i >= numlumps", lump); */
         doom_strcpy(error_buf, "Error: W_CacheLumpNum: ");
         doom_concat(error_buf, doom_itoa(lump, 10));
         doom_concat(error_buf, " >= numlumps");
@@ -508,15 +508,15 @@ void* W_CacheLumpNum(int lump, int tag)
 
     if (!lumpcache[lump])
     {
-        // read the lump in
+        /* read the lump in */
 
-        //doom_print ("cache miss on lump %i\n",lump);
+        /*doom_print ("cache miss on lump %i\n",lump); */
         ptr = Z_Malloc(W_LumpLength(lump), tag, &lumpcache[lump]);
         W_ReadLump(lump, lumpcache[lump]);
     }
     else
     {
-        //doom_print ("cache hit on lump %i\n",lump);
+        /*doom_print ("cache hit on lump %i\n",lump); */
         Z_ChangeTag(lumpcache[lump], tag);
     }
 
@@ -524,18 +524,18 @@ void* W_CacheLumpNum(int lump, int tag)
 }
 
 
-//
-// W_CacheLumpName
-//
+/* */
+/* W_CacheLumpName */
+/* */
 void* W_CacheLumpName(char* name, int tag)
 {
     return W_CacheLumpNum(W_GetNumForName(name), tag);
 }
 
 
-//
-// W_Profile
-//
+/* */
+/* W_Profile */
+/* */
 void W_Profile(void)
 {
     int i;
@@ -585,7 +585,7 @@ void W_Profile(void)
 
         for (j = 0; j < profilecount; j++)
         {
-            //fprintf(f, "    %c", info[i][j]);
+            /*fprintf(f, "    %c", info[i][j]); */
             doom_fprint(f, "    ");
             doom_fprint(f, doom_ctoa(info[i][j]));
         }

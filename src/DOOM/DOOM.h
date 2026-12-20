@@ -1,17 +1,17 @@
-//-----------------------------------------------------------------------------
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-//-----------------------------------------------------------------------------
+/*----------------------------------------------------------------------------- */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/*----------------------------------------------------------------------------- */
 /* Pure DOOM usage
 
    Do this:
@@ -26,27 +26,27 @@
    #include "PureDOOM.h"
 
 */
-//-----------------------------------------------------------------------------
+/*----------------------------------------------------------------------------- */
 
 
 #ifndef __DOOM_H__
 #define __DOOM_H__
 
 
-// Sample rate of sound samples from doom
+/* Sample rate of sound samples from doom */
 #define DOOM_SAMPLERATE 11025
 
-// MIDI tick needs to be called 140 times per seconds
+/* MIDI tick needs to be called 140 times per seconds */
 #define DOOM_MIDI_RATE 140
 
-// Hide menu options. If for say your platform doesn't support mouse or
-// MIDI playback, you can hide these settings from the menu.
-#define DOOM_FLAG_HIDE_MOUSE_OPTIONS 1 // Remove mouse options from menu
-#define DOOM_FLAG_HIDE_SOUND_OPTIONS 2 // Remove sound options from menu
-#define DOOM_FLAG_HIDE_MUSIC_OPTIONS 4 // Remove music options from menu
+/* Hide menu options. If for say your platform doesn't support mouse or */
+/* MIDI playback, you can hide these settings from the menu. */
+#define DOOM_FLAG_HIDE_MOUSE_OPTIONS 1 /* Remove mouse options from menu */
+#define DOOM_FLAG_HIDE_SOUND_OPTIONS 2 /* Remove sound options from menu */
+#define DOOM_FLAG_HIDE_MUSIC_OPTIONS 4 /* Remove music options from menu */
 
-// Darken background when menu is open, making it more readable. This
-// uses a bit more CPU and redraws the HUD every frame
+/* Darken background when menu is open, making it more readable. This */
+/* uses a bit more CPU and redraws the HUD every frame */
 #define DOOM_FLAG_MENU_DARKEN_BG 8
 
 
@@ -77,7 +77,7 @@ typedef void(*doom_exit_fn)(int code);
 typedef char*(*doom_getenv_fn)(const char* var);
 
 
-// Doom key mapping
+/* Doom key mapping */
 typedef enum
 {
     DOOM_KEY_UNKNOWN = -1,
@@ -132,13 +132,13 @@ typedef enum
     DOOM_KEY_Y = 'y',
     DOOM_KEY_Z = 'z',
     DOOM_KEY_BACKSPACE = 127,
-    DOOM_KEY_CTRL = (0x80 + 0x1d), // Both left and right
+    DOOM_KEY_CTRL = (0x80 + 0x1d), /* Both left and right */
     DOOM_KEY_LEFT_ARROW = 0xac,
     DOOM_KEY_UP_ARROW = 0xad,
     DOOM_KEY_RIGHT_ARROW = 0xae,
     DOOM_KEY_DOWN_ARROW = 0xaf,
-    DOOM_KEY_SHIFT = (0x80 + 0x36), // Both left and right
-    DOOM_KEY_ALT = (0x80 + 0x38), // Both left and right
+    DOOM_KEY_SHIFT = (0x80 + 0x36), /* Both left and right */
+    DOOM_KEY_ALT = (0x80 + 0x38), /* Both left and right */
     DOOM_KEY_F1 = (0x80 + 0x3b),
     DOOM_KEY_F2 = (0x80 + 0x3c),
     DOOM_KEY_F3 = (0x80 + 0x3d),
@@ -155,7 +155,7 @@ typedef enum
 } doom_key_t;
 
 
-// Mouse button mapping
+/* Mouse button mapping */
 typedef enum
 {
     DOOM_LEFT_BUTTON = 0,
@@ -164,14 +164,14 @@ typedef enum
 } doom_button_t;
 
 
-// For the software renderer. Default is 320x200
+/* For the software renderer. Default is 320x200 */
 void doom_set_resolution(int width, int height);
 
-// Set default configurations. Lets say, changing arrows to WASD as default controls
+/* Set default configurations. Lets say, changing arrows to WASD as default controls */
 void doom_set_default_int(const char* name, int value);
 void doom_set_default_string(const char* name, const char* value);
 
-// set callbacks
+/* set callbacks */
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
 void doom_set_file_io(doom_open_fn open_fn,
@@ -185,24 +185,24 @@ void doom_set_gettime(doom_gettime_fn gettime_fn);
 void doom_set_exit(doom_exit_fn exit_fn);
 void doom_set_getenv(doom_getenv_fn getenv_fn);
 
-// Initializes DOOM and start things up. Call only call one
+/* Initializes DOOM and start things up. Call only call one */
 void doom_init(int argc, char** argv, int flags);
 
-// Call this every frame
-void doom_update(void); // This will update at 35 FPS
-void doom_force_update(void); // This will run a frame everytime it's called, regardless of FPS.
+/* Call this every frame */
+void doom_update(void); /* This will update at 35 FPS */
+void doom_force_update(void); /* This will run a frame everytime it's called, regardless of FPS. */
 
-// Channels: 1 = indexed, 3 = RGB, 4 = RGBA
+/* Channels: 1 = indexed, 3 = RGB, 4 = RGBA */
 const unsigned char* doom_get_framebuffer(int channels);
 
-// It is always 2048 bytes in size
+/* It is always 2048 bytes in size */
 short* doom_get_sound_buffer(void);
 
-// Call this 140 times per second. Or about every 7ms. 
-// Returns midi message. Keep calling it until it returns 0.
+/* Call this 140 times per second. Or about every 7ms.  */
+/* Returns midi message. Keep calling it until it returns 0. */
 unsigned long doom_tick_midi(void);
 
-// Events
+/* Events */
 void doom_key_down(doom_key_t key);
 void doom_key_up(doom_key_t key);
 void doom_button_down(doom_button_t button);
@@ -211,7 +211,7 @@ void doom_mouse_move(int delta_x, int delta_y);
 
 
 #ifdef __cplusplus
-} // extern "C"
+} /* extern "C" */
 #endif
 
 #endif

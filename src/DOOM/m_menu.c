@@ -1,26 +1,26 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        DOOM selection menu, options, episode etc.
-//        Sliders and icons. Kinda widget stuff.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        DOOM selection menu, options, episode etc. */
+/*        Sliders and icons. Kinda widget stuff. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -40,7 +40,7 @@
 #include "m_swap.h"
 #include "s_sound.h"
 #include "doomstat.h"
-#include "sounds.h" // Data.
+#include "sounds.h" /* Data. */
 #include "m_menu.h"
 
 
@@ -49,35 +49,35 @@
 #define LINEHEIGHT 16
 
 
-//
-// MENU TYPEDEFS
-//
+/* */
+/* MENU TYPEDEFS */
+/* */
 typedef struct
 {
-    // 0 = no cursor here, 1 = ok, 2 = arrows ok
+    /* 0 = no cursor here, 1 = ok, 2 = arrows ok */
     short status;
 
     char name[10];
 
-    // choice = menu item #.
-    // if status = 2,
-    //   choice=0:leftarrow,1:rightarrow
+    /* choice = menu item #. */
+    /* if status = 2, */
+    /*   choice=0:leftarrow,1:rightarrow */
     void (*routine)(int choice);
 
-    // hotkey in menu
+    /* hotkey in menu */
     char alphaKey;
 } menuitem_t;
 
 
 typedef struct menu_s
 {
-    short numitems; // # of menu items
-    struct menu_s* prevMenu; // previous menu
-    menuitem_t* menuitems; // menu items
-    void (*routine)(); // draw routine
+    short numitems; /* # of menu items */
+    struct menu_s* prevMenu; /* previous menu */
+    menuitem_t* menuitems; /* menu items */
+    void (*routine)(); /* draw routine */
     short x;
-    short y; // x,y of menu
-    short lastOn; // last item user was on in menu
+    short y; /* x,y of menu */
+    short lastOn; /* last item user was on in menu */
 } menu_t;
 
 
@@ -102,41 +102,41 @@ extern int doom_flags;
 extern patch_t* hu_font[HU_FONTSIZE];
 extern doom_boolean message_dontfuckwithme;
 
-extern doom_boolean chat_on; // in heads-up code
+extern doom_boolean chat_on; /* in heads-up code */
 
 extern int mousemove;
 
 
-//
-// defaulted values
-//
-int mouseSensitivity; // has default
+/* */
+/* defaulted values */
+/* */
+int mouseSensitivity; /* has default */
 
-// Show messages has default, 0 = off, 1 = on
+/* Show messages has default, 0 = off, 1 = on */
 int showMessages;
 
 
-// Blocky mode, has default, 0 = high, 1 = normal
+/* Blocky mode, has default, 0 = high, 1 = normal */
 int detailLevel;
-int screenblocks; // has default
+int screenblocks; /* has default */
 
-// temp for screenblocks (0-9)
+/* temp for screenblocks (0-9) */
 int screenSize;
 
-// -1 = no quicksave slot picked!
+/* -1 = no quicksave slot picked! */
 int quickSaveSlot;
 
-// 1 = message to be printed
+/* 1 = message to be printed */
 int messageToPrint;
-// ...and here is the message string!
+/* ...and here is the message string! */
 char* messageString;
 
-// message x & y
+/* message x & y */
 int messx;
 int messy;
 int messageLastMenuActive;
 
-// timed message = no input from user
+/* timed message = no input from user */
 doom_boolean messageNeedsInput;
 
 void (*messageRoutine)(int response);
@@ -150,11 +150,11 @@ char gammamsg[5][26] =
     GAMMALVL4
 };
 
-// we are going to be entering a savegame string
+/* we are going to be entering a savegame string */
 int saveStringEnter;
-int saveSlot; // which slot to save in
-int saveCharIndex; // which char we're editing
-// old save description before edit
+int saveSlot; /* which slot to save in */
+int saveCharIndex; /* which char we're editing */
+/* old save description before edit */
 char saveOldString[SAVESTRINGSIZE];
 
 doom_boolean inhelpscreens;
@@ -165,55 +165,55 @@ char savegamestrings[10][SAVESTRINGSIZE];
 
 char endstring[160];
 
-short itemOn; // menu item skull is on
-short skullAnimCounter; // skull animation counter
-short whichSkull; // which skull to draw
+short itemOn; /* menu item skull is on */
+short skullAnimCounter; /* skull animation counter */
+short whichSkull; /* which skull to draw */
 
-// graphic name of skulls
-// warning: initializer-string for array of chars is too long
+/* graphic name of skulls */
+/* warning: initializer-string for array of chars is too long */
 char skullName[2][/*8*/9] = { "M_SKULL1","M_SKULL2" };
 
-// current menudef
+/* current menudef */
 menu_t* currentMenu;
 
-// We create new menu text by cutting into existing graphics and pasting them to create the new text.
-// This way we don't ship code with embeded graphics that come from WAD files.
+/* We create new menu text by cutting into existing graphics and pasting them to create the new text. */
+/* This way we don't ship code with embeded graphics that come from WAD files. */
 menu_custom_text_t menu_custom_texts[] =
 {
     {"TXT_MMOV", {
-        {"M_MSENS", 0, 74, 0, 0}, // Mouse
-        {"M_MSENS", 0, 31, 83, 0}, // Mo
-        {"M_MSENS", 160, 14, 83 + 31, 0}, // v
-        {"M_MSENS", 60, 14, 83 + 31 + 14, 0}, // e
-        {"M_DETAIL", 169, 5, 83 + 31 + 14 + 14, 0}, // :
+        {"M_MSENS", 0, 74, 0, 0}, /* Mouse */
+        {"M_MSENS", 0, 31, 83, 0}, /* Mo */
+        {"M_MSENS", 160, 14, 83 + 31, 0}, /* v */
+        {"M_MSENS", 60, 14, 83 + 31 + 14, 0}, /* e */
+        {"M_DETAIL", 169, 5, 83 + 31 + 14 + 14, 0}, /* : */
         {0}
     }},
     {"TXT_MOPT", {
-        {"M_MSENS", 0, 74, 0, 0}, // Mouse
-        {"M_OPTION", 0, 92, 74 + 9, 0}, // Options
+        {"M_MSENS", 0, 74, 0, 0}, /* Mouse */
+        {"M_OPTION", 0, 92, 74 + 9, 0}, /* Options */
         {0}
     }},
     {"TXT_CROS", {
-        {"M_SKILL", 0, 16, 0, 0}, // C
-        {"M_DETAIL", 14, 15, 16, 0}, // r
-        {"M_SKILL", 46, 30, 16 + 15, 0}, // os
-        {"M_SKILL", 62, 14, 16 + 15 + 30, 0}, // s
-        {"M_SKILL", 16, 15, 16 + 15 + 30 + 14, 0}, // h
-        {"M_DETAIL", 140, 19, 16 + 15 + 30 + 14 + 15, 0}, // ai
-        {"M_DETAIL", 14, 15, 16 + 15 + 30 + 14 + 15 + 19, 0}, // r
-        {"M_DETAIL", 169, 5, 16 + 15 + 30 + 14 + 15 + 19 + 15, 0}, // :
+        {"M_SKILL", 0, 16, 0, 0}, /* C */
+        {"M_DETAIL", 14, 15, 16, 0}, /* r */
+        {"M_SKILL", 46, 30, 16 + 15, 0}, /* os */
+        {"M_SKILL", 62, 14, 16 + 15 + 30, 0}, /* s */
+        {"M_SKILL", 16, 15, 16 + 15 + 30 + 14, 0}, /* h */
+        {"M_DETAIL", 140, 19, 16 + 15 + 30 + 14 + 15, 0}, /* ai */
+        {"M_DETAIL", 14, 15, 16 + 15 + 30 + 14 + 15 + 19, 0}, /* r */
+        {"M_DETAIL", 169, 5, 16 + 15 + 30 + 14 + 15 + 19 + 15, 0}, /* : */
         {0}
     }},
     {"TXT_ARUN", {
-        {"M_SGTTL", 90, 17, 0, 0}, // A
-        {"M_GDLOW", 0, 10, 17, 3}, // l
-        {"M_GDLOW", 26, 16, 17 + 10, 3}, // 
-        {"M_DISP", 57, 30, 17 + 10 + 16, 0}, // ay
-        {"M_RDTHIS", 99, 14, 17 + 10 + 16 + 30, 0}, // s
-        {"M_RDTHIS", 0, 16, 17 + 10 + 16 + 30 + 14 + 7, 0}, // R
-        {"M_SFXVOL", 90, 15, 17 + 10 + 16 + 30 + 14 + 7 + 16, 0}, // u
-        {"M_OPTION", 62, 15, 17 + 10 + 16 + 30 + 14 + 7 + 16 + 15, 0}, // n
-        {"M_DETAIL", 169, 5, 17 + 10 + 16 + 30 + 14 + 7 + 16 + 15 + 15, 0}, // :
+        {"M_SGTTL", 90, 17, 0, 0}, /* A */
+        {"M_GDLOW", 0, 10, 17, 3}, /* l */
+        {"M_GDLOW", 26, 16, 17 + 10, 3}, /*  */
+        {"M_DISP", 57, 30, 17 + 10 + 16, 0}, /* ay */
+        {"M_RDTHIS", 99, 14, 17 + 10 + 16 + 30, 0}, /* s */
+        {"M_RDTHIS", 0, 16, 17 + 10 + 16 + 30 + 14 + 7, 0}, /* R */
+        {"M_SFXVOL", 90, 15, 17 + 10 + 16 + 30 + 14 + 7 + 16, 0}, /* u */
+        {"M_OPTION", 62, 15, 17 + 10 + 16 + 30 + 14 + 7 + 16 + 15, 0}, /* n */
+        {"M_DETAIL", 169, 5, 17 + 10 + 16 + 30 + 14 + 7 + 16 + 15 + 15, 0}, /* : */
         {0}
     }},
 };
@@ -250,9 +250,9 @@ int quitsounds2[8] =
 };
 
 
-//
-// PROTOTYPES
-//
+/* */
+/* PROTOTYPES */
+/* */
 void M_NewGame(int choice);
 void M_Episode(int choice);
 void M_ChooseSkill(int choice);
@@ -310,9 +310,9 @@ void M_ClearMenus(void);
 void M_DrawMouseOptions(void);
 
 
-//
-// DOOM MENU
-//
+/* */
+/* DOOM MENU */
+/* */
 enum
 {
     newgame = 0,
@@ -330,7 +330,7 @@ menuitem_t MainMenu[] =
     {1,"M_OPTION",M_Options,'o'},
     {1,"M_LOADG",M_LoadGame,'l'},
     {1,"M_SAVEG",M_SaveGame,'s'},
-    // Another hickup with Special edition.
+    /* Another hickup with Special edition. */
     {1,"M_RDTHIS",M_ReadThis,'r'},
     {1,"M_QUITG",M_QuitDOOM,'q'}
 };
@@ -346,9 +346,9 @@ menu_t  MainDef =
 };
 
 
-//
-// EPISODE SELECT
-//
+/* */
+/* EPISODE SELECT */
+/* */
 enum
 {
     ep1,
@@ -368,18 +368,18 @@ menuitem_t EpisodeMenu[] =
 
 menu_t  EpiDef =
 {
-    ep_end,                // # of menu items
-    &MainDef,                // previous menu
-    EpisodeMenu,        // menuitem_t ->
-    M_DrawEpisode,        // drawing routine ->
-    48,63,              // x,y
-    ep1                        // lastOn
+    ep_end,                /* # of menu items */
+    &MainDef,                /* previous menu */
+    EpisodeMenu,        /* menuitem_t -> */
+    M_DrawEpisode,        /* drawing routine -> */
+    48,63,              /* x,y */
+    ep1                        /* lastOn */
 };
 
 
-//
-// NEW GAME
-//
+/* */
+/* NEW GAME */
+/* */
 enum
 {
     killthings,
@@ -401,18 +401,18 @@ menuitem_t NewGameMenu[] =
 
 menu_t  NewDef =
 {
-    newg_end,                // # of menu items
-    &EpiDef,                // previous menu
-    NewGameMenu,        // menuitem_t ->
-    M_DrawNewGame,        // drawing routine ->
-    48,63,              // x,y
-    hurtme                // lastOn
+    newg_end,                /* # of menu items */
+    &EpiDef,                /* previous menu */
+    NewGameMenu,        /* menuitem_t -> */
+    M_DrawNewGame,        /* drawing routine -> */
+    48,63,              /* x,y */
+    hurtme                /* lastOn */
 };
 
 
-//
-// OPTIONS MENU
-//
+/* */
+/* OPTIONS MENU */
+/* */
 menuitem_t* OptionsMenu;
 
 enum
@@ -421,7 +421,7 @@ enum
     messages,
     crosshair_opt,
     always_run_opt,
-    //detail, // Details do nothing?
+    /*detail, // Details do nothing? */
     scrnsize,
     option_empty1,
     mouseoptions,
@@ -435,7 +435,7 @@ menuitem_t OptionsMenuFull[] =
     {1,"M_MESSG",   M_ChangeMessages,'m'},
     {1,"TXT_CROS",  M_ChangeCrosshair,'c'},
     {1,"TXT_ARUN",  M_ChangeAlwaysRun,'r'},
-    //{1,"M_DETAIL", M_ChangeDetail,'g'},  // Details do nothing?
+    /*{1,"M_DETAIL", M_ChangeDetail,'g'},  // Details do nothing? */
     {2,"M_SCRNSZ",  M_SizeDisplay,'s'},
     {-1,"",0},
     {1,"TXT_MOPT",  M_MouseOptions,'f'},
@@ -459,7 +459,7 @@ enum
     messages_no_mouse,
     crosshair_opt_no_mouse,
     always_run_opt_no_mouse,
-    //detail_no_mouse, // Details do nothing?
+    /*detail_no_mouse, // Details do nothing? */
     scrnsize_no_mouse,
     option_empty1_no_mouse,
     soundvol_no_mouse,
@@ -472,7 +472,7 @@ menuitem_t OptionsMenuNoMouse[] =
     {1,"M_MESSG",   M_ChangeMessages,'m'},
     {1,"TXT_CROS",  M_ChangeCrosshair,'c'},
     {1,"TXT_ARUN",  M_ChangeAlwaysRun,'r'},
-    //{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing?
+    /*{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing? */
     {2,"M_SCRNSZ",  M_SizeDisplay,'s'},
     {-1,"",0},
     {1,"M_SVOL",    M_Sound,'s'}
@@ -495,7 +495,7 @@ enum
     messages_no_sound,
     crosshair_opt_no_sound,
     always_run_opt_no_sound,
-    //detail_no_sound, // Details do nothing?
+    /*detail_no_sound, // Details do nothing? */
     scrnsize_no_sound,
     option_empty1_no_sound,
     mouseoptions_no_sound,
@@ -508,7 +508,7 @@ menuitem_t OptionsMenuNoSound[] =
     {1,"M_MESSG",   M_ChangeMessages,'m'},
     {1,"TXT_CROS",  M_ChangeCrosshair,'c'},
     {1,"TXT_ARUN",  M_ChangeAlwaysRun,'r'},
-    //{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing?
+    /*{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing? */
     {2,"M_SCRNSZ",  M_SizeDisplay,'s'},
     {-1,"",0},
     {1,"TXT_MOPT",  M_MouseOptions,'f'}
@@ -531,7 +531,7 @@ enum
     messages_no_sound_no_mouse,
     crosshair_opt_no_sound_no_mouse,
     always_run_top_no_sound_no_mouse,
-    //detail_no_sound_no_mouse, // Details do nothing?
+    /*detail_no_sound_no_mouse, // Details do nothing? */
     scrnsize_no_sound_no_mouse,
     option_empty1_no_sound_no_mouse,
     opt_end_no_sound_no_mouse
@@ -543,7 +543,7 @@ menuitem_t OptionsMenuNoSoundNoMouse[] =
     {1,"M_MESSG",   M_ChangeMessages,'m'},
     {1,"TXT_CROS",  M_ChangeCrosshair,'c'},
     {1,"TXT_ARUN",  M_ChangeAlwaysRun,'r'},
-    //{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing?
+    /*{1,"M_DETAIL",  M_ChangeDetail,'g'}, // Details do nothing? */
     {2,"M_SCRNSZ",  M_SizeDisplay,'s'},
     {-1,"",0}
 };
@@ -559,9 +559,9 @@ menu_t OptionsNoSoundNoMouseDef =
 };
 
 
-//
-// MOUSE OPTIONS
-//
+/* */
+/* MOUSE OPTIONS */
+/* */
 enum
 {
     mousemov,
@@ -588,9 +588,9 @@ menu_t  MouseOptionsDef =
 };
 
 
-//
-// Read This! MENU 1 & 2
-//
+/* */
+/* Read This! MENU 1 & 2 */
+/* */
 enum
 {
     rdthsempty1,
@@ -633,9 +633,9 @@ menu_t  ReadDef2 =
     0
 };
 
-//
-// SOUND VOLUME MENU
-//
+/* */
+/* SOUND VOLUME MENU */
+/* */
 menuitem_t* SoundMenu;
 
 enum
@@ -714,9 +714,9 @@ menu_t  SoundNoMusicDef =
 };
 
 
-//
-// LOAD GAME MENU
-//
+/* */
+/* LOAD GAME MENU */
+/* */
 enum
 {
     load1,
@@ -748,9 +748,9 @@ menu_t  LoadDef =
     0
 };
 
-//
-// SAVE GAME MENU
-//
+/* */
+/* SAVE GAME MENU */
+/* */
 menuitem_t SaveMenu[] =
 {
     {1,"", M_SaveSelect,'1'},
@@ -772,13 +772,14 @@ menu_t  SaveDef =
 };
 
 
-//
-// M_DrawCustomMenuText
-//  Draw several segments of patches to make up new text
-//
+/* */
+/* M_DrawCustomMenuText */
+/*  Draw several segments of patches to make up new text */
+/* */
 void M_DrawCustomMenuText(char* name, int x, int y)
 {
-    for (int i = 0; i < custom_texts_count; ++i)
+    int i;
+    for (i = 0; i < custom_texts_count; ++i)
     {
         menu_custom_text_t* custom_text = menu_custom_texts + i;
         if (doom_strcmp(custom_text->name, name) == 0)
@@ -796,10 +797,10 @@ void M_DrawCustomMenuText(char* name, int x, int y)
 }
 
 
-//
-// M_ReadSaveStrings
-//  read the strings from the savegame files
-//
+/* */
+/* M_ReadSaveStrings */
+/*  read the strings from the savegame files */
+/* */
 void M_ReadSaveStrings(void)
 {
     void* handle;
@@ -811,11 +812,11 @@ void M_ReadSaveStrings(void)
     {
 #if 0
         if (M_CheckParm("-cdrom"))
-            //doom_sprintf(name, "c:\\doomdata\\" SAVEGAMENAME "%d.dsg", i);
+            /*doom_sprintf(name, "c:\\doomdata\\" SAVEGAMENAME "%d.dsg", i); */
         else
 #endif
         {
-            //doom_sprintf(name, SAVEGAMENAME"%d.dsg", i);
+            /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", i); */
             doom_strcpy(name, SAVEGAMENAME);
             doom_concat(name, doom_itoa(i, 10));
             doom_concat(name, ".dsg");
@@ -835,9 +836,9 @@ void M_ReadSaveStrings(void)
 }
 
 
-//
-// M_LoadGame & Cie.
-//
+/* */
+/* M_LoadGame & Cie. */
+/* */
 void M_DrawLoad(void)
 {
     int i;
@@ -851,9 +852,9 @@ void M_DrawLoad(void)
 }
 
 
-//
-// Draw border for the savegame description
-//
+/* */
+/* Draw border for the savegame description */
+/* */
 void M_DrawSaveLoadBorder(int x, int y)
 {
     int i;
@@ -870,20 +871,20 @@ void M_DrawSaveLoadBorder(int x, int y)
 }
 
 
-//
-// User wants to load this game
-//
+/* */
+/* User wants to load this game */
+/* */
 void M_LoadSelect(int choice)
 {
     char name[256];
 
 #if 0
     if (M_CheckParm("-cdrom"))
-        //doom_sprintf(name, "c:\\doomdata\\"SAVEGAMENAME"%d.dsg", choice);
+        /*doom_sprintf(name, "c:\\doomdata\\"SAVEGAMENAME"%d.dsg", choice); */
     else
 #endif
     {
-        //doom_sprintf(name, SAVEGAMENAME"%d.dsg", choice);
+        /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", choice); */
         doom_strcpy(name, SAVEGAMENAME);
         doom_concat(name, doom_itoa(choice, 10));
         doom_concat(name, ".dsg");
@@ -893,9 +894,9 @@ void M_LoadSelect(int choice)
 }
 
 
-//
-// Selected from DOOM menu
-//
+/* */
+/* Selected from DOOM menu */
+/* */
 void M_LoadGame(int choice)
 {
     if (netgame)
@@ -909,9 +910,9 @@ void M_LoadGame(int choice)
 }
 
 
-//
-//  M_SaveGame & Cie.
-//
+/* */
+/*  M_SaveGame & Cie. */
+/* */
 void M_DrawSave(void)
 {
     int i;
@@ -931,26 +932,26 @@ void M_DrawSave(void)
 }
 
 
-//
-// M_Responder calls this when user is finished
-//
+/* */
+/* M_Responder calls this when user is finished */
+/* */
 void M_DoSave(int slot)
 {
     G_SaveGame(slot, savegamestrings[slot]);
     M_ClearMenus();
 
-    // PICK QUICKSAVE SLOT YET?
+    /* PICK QUICKSAVE SLOT YET? */
     if (quickSaveSlot == -2)
         quickSaveSlot = slot;
 }
 
 
-//
-// User wants to save. Start string input for M_Responder
-//
+/* */
+/* User wants to save. Start string input for M_Responder */
+/* */
 void M_SaveSelect(int choice)
 {
-    // we are going to be intercepting all chars
+    /* we are going to be intercepting all chars */
     saveStringEnter = 1;
 
     saveSlot = choice;
@@ -961,9 +962,9 @@ void M_SaveSelect(int choice)
 }
 
 
-//
-// Selected from DOOM menu
-//
+/* */
+/* Selected from DOOM menu */
+/* */
 void M_SaveGame(int choice)
 {
     if (!usergame)
@@ -980,9 +981,9 @@ void M_SaveGame(int choice)
 }
 
 
-//
-// M_QuickSave
-//
+/* */
+/* M_QuickSave */
+/* */
 void M_QuickSaveResponse(int ch)
 {
     if (ch == 'y')
@@ -1009,10 +1010,10 @@ void M_QuickSave(void)
         M_StartControlPanel();
         M_ReadSaveStrings();
         M_SetupNextMenu(&SaveDef);
-        quickSaveSlot = -2;        // means to pick a slot now
+        quickSaveSlot = -2;        /* means to pick a slot now */
         return;
     }
-    //doom_sprintf(tempstring, QSPROMPT, savegamestrings[quickSaveSlot]);
+    /*doom_sprintf(tempstring, QSPROMPT, savegamestrings[quickSaveSlot]); */
     doom_strcpy(tempstring, QSPROMPT_1);
     doom_concat(tempstring, savegamestrings[quickSaveSlot]);
     doom_strcpy(tempstring, QSPROMPT_2);
@@ -1020,9 +1021,9 @@ void M_QuickSave(void)
 }
 
 
-//
-// M_QuickLoad
-//
+/* */
+/* M_QuickLoad */
+/* */
 void M_QuickLoadResponse(int ch)
 {
     if (ch == 'y')
@@ -1046,7 +1047,7 @@ void M_QuickLoad(void)
         M_StartMessage(QSAVESPOT, 0, false);
         return;
     }
-    //doom_sprintf(tempstring, QLPROMPT, savegamestrings[quickSaveSlot]);
+    /*doom_sprintf(tempstring, QLPROMPT, savegamestrings[quickSaveSlot]); */
     doom_strcpy(tempstring, QLPROMPT_1);
     doom_concat(tempstring, savegamestrings[quickSaveSlot]);
     doom_strcpy(tempstring, QLPROMPT_2);
@@ -1054,10 +1055,10 @@ void M_QuickLoad(void)
 }
 
 
-//
-// Read This Menus
-// Had a "quick hack to fix romero bug"
-//
+/* */
+/* Read This Menus */
+/* Had a "quick hack to fix romero bug" */
+/* */
 void M_DrawReadThis1(void)
 {
     inhelpscreens = true;
@@ -1078,9 +1079,9 @@ void M_DrawReadThis1(void)
 }
 
 
-//
-// Read This Menus - optional second page.
-//
+/* */
+/* Read This Menus - optional second page. */
+/* */
 void M_DrawReadThis2(void)
 {
     inhelpscreens = true;
@@ -1088,7 +1089,7 @@ void M_DrawReadThis2(void)
     {
         case retail:
         case commercial:
-            // This hack keeps us from having to change menus.
+            /* This hack keeps us from having to change menus. */
             V_DrawPatchDirect(0, 0, 0, W_CacheLumpName("CREDIT", PU_CACHE));
             break;
         case shareware:
@@ -1102,9 +1103,9 @@ void M_DrawReadThis2(void)
 }
 
 
-//
-// Change Sfx & Music volumes
-//
+/* */
+/* Change Sfx & Music volumes */
+/* */
 void M_DrawSound(void)
 {
     V_DrawPatchDirect(60, 38, 0, W_CacheLumpName("M_SVOL", PU_CACHE));
@@ -1173,18 +1174,18 @@ void M_MusicVol(int choice)
 }
 
 
-//
-// M_DrawMainMenu
-//
+/* */
+/* M_DrawMainMenu */
+/* */
 void M_DrawMainMenu(void)
 {
     V_DrawPatchDirect(94, 2, 0, W_CacheLumpName("M_DOOM", PU_CACHE));
 }
 
 
-//
-// M_NewGame
-//
+/* */
+/* M_NewGame */
+/* */
 void M_DrawNewGame(void)
 {
     V_DrawPatchDirect(96, 14, 0, W_CacheLumpName("M_NEWG", PU_CACHE));
@@ -1207,9 +1208,9 @@ void M_NewGame(int choice)
 }
 
 
-//
-// M_Episode
-//
+/* */
+/* M_Episode */
+/* */
 void M_DrawEpisode(void)
 {
     V_DrawPatchDirect(54, 38, 0, W_CacheLumpName("M_EPISOD", PU_CACHE));
@@ -1246,7 +1247,7 @@ void M_Episode(int choice)
         return;
     }
 
-    // Yet another hack...
+    /* Yet another hack... */
     if ((gamemode == registered)
         && (choice > 2))
     {
@@ -1260,15 +1261,15 @@ void M_Episode(int choice)
 }
 
 
-//
-// M_Options
-//
+/* */
+/* M_Options */
+/* */
 void M_DrawOptions(void)
 {
     V_DrawPatchDirect(108, 15, 0, W_CacheLumpName("M_OPTTTL", PU_CACHE));
 
-    //V_DrawPatchDirect (OptionsDef.x + 175,OptionsDef.y+LINEHEIGHT*detail,0,
-    //                W_CacheLumpName(detailNames[detailLevel],PU_CACHE)); // Details do nothing?
+    /*V_DrawPatchDirect (OptionsDef.x + 175,OptionsDef.y+LINEHEIGHT*detail,0, */
+    /*                W_CacheLumpName(detailNames[detailLevel],PU_CACHE)); // Details do nothing? */
 
     V_DrawPatchDirect(OptionsDef.x + 120, OptionsDef.y + LINEHEIGHT * messages, 0,
                       W_CacheLumpName(msgNames[showMessages], PU_CACHE));
@@ -1304,12 +1305,12 @@ void M_Options(int choice)
 }
 
 
-//
-// Toggle messages on/off
-//
+/* */
+/* Toggle messages on/off */
+/* */
 void M_ChangeMessages(int choice)
 {
-    // warning: unused parameter `int choice'
+    /* warning: unused parameter `int choice' */
     choice = 0;
     showMessages = 1 - showMessages;
 
@@ -1322,14 +1323,14 @@ void M_ChangeMessages(int choice)
 }
 
 
-//
-// Toggle crosshair on/off
-//
+/* */
+/* Toggle crosshair on/off */
+/* */
 void M_ChangeCrosshair(int choice)
 {
     extern int crosshair;
 
-    // warning: unused parameter `int choice'
+    /* warning: unused parameter `int choice' */
     choice = 0;
     crosshair = 1 - crosshair;
 
@@ -1342,14 +1343,14 @@ void M_ChangeCrosshair(int choice)
 }
 
 
-//
-// Toggle always-run on/off
-//
+/* */
+/* Toggle always-run on/off */
+/* */
 void M_ChangeAlwaysRun(int choice)
 {
     extern int always_run;
 
-    // warning: unused parameter `int choice'
+    /* warning: unused parameter `int choice' */
     choice = 0;
     always_run = 1 - always_run;
 
@@ -1362,9 +1363,9 @@ void M_ChangeAlwaysRun(int choice)
 }
 
 
-//
-// M_EndGame
-//
+/* */
+/* M_EndGame */
+/* */
 void M_EndGameResponse(int ch)
 {
     if (ch != 'y')
@@ -1395,9 +1396,9 @@ void M_EndGame(int choice)
 }
 
 
-//
-// M_ReadThis
-//
+/* */
+/* M_ReadThis */
+/* */
 void M_ReadThis(int choice)
 {
     choice = 0;
@@ -1419,9 +1420,9 @@ void M_FinishReadThis(int choice)
 }
 
 
-//
-// M_QuitDOOM
-//
+/* */
+/* M_QuitDOOM */
+/* */
 void M_QuitResponse(int ch)
 {
     if (ch != 'y')
@@ -1440,17 +1441,17 @@ void M_QuitResponse(int ch)
 
 void M_QuitDOOM(int choice)
 {
-    // We pick index 0 which is language sensitive,
-    //  or one at random, between 1 and maximum number.
+    /* We pick index 0 which is language sensitive, */
+    /*  or one at random, between 1 and maximum number. */
     if (language != english)
     {
-        //doom_sprintf(endstring, "%s\n\n"DOSY, endmsg[0]);
+        /*doom_sprintf(endstring, "%s\n\n"DOSY, endmsg[0]); */
         doom_strcpy(endstring, endmsg[0]);
         doom_concat(endstring, "\n\n" DOSY);
     }
     else
     {
-        //doom_sprintf(endstring, "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
+        /*doom_sprintf(endstring, "%s\n\n" DOSY, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]); */
         doom_strcpy(endstring, endmsg[gametic % (NUM_QUITMESSAGES - 2) + 1]);
         doom_concat(endstring, "\n\n" DOSY);
     }
@@ -1489,7 +1490,7 @@ void M_ChangeDetail(int choice)
     choice = 0;
     detailLevel = 1 - detailLevel;
 
-    // FIXME - does not work. Remove anyway?
+    /* FIXME - does not work. Remove anyway? */
     doom_print("M_ChangeDetail: low detail mode n.a.\n");
 }
 
@@ -1518,9 +1519,9 @@ void M_SizeDisplay(int choice)
 }
 
 
-//
-// Menu Functions
-//
+/* */
+/* Menu Functions */
+/* */
 void M_DrawThermo(int x, int y, int thermWidth, int thermDot)
 {
     int xx;
@@ -1574,9 +1575,9 @@ void M_StopMessage(void)
 }
 
 
-//
-// Find string width from hu_font chars
-//
+/* */
+/* Find string width from hu_font chars */
+/* */
 int M_StringWidth(char* string)
 {
     int i;
@@ -1596,9 +1597,9 @@ int M_StringWidth(char* string)
 }
 
 
-//
-// Find string height from hu_font chars
-//
+/* */
+/* Find string height from hu_font chars */
+/* */
 int M_StringHeight(char* string)
 {
     int i;
@@ -1614,9 +1615,9 @@ int M_StringHeight(char* string)
 }
 
 
-//
-// Write a string using the hu_font
-//
+/* */
+/* Write a string using the hu_font */
+/* */
 void M_WriteText(int x, int y, char* string)
 {
     int w;
@@ -1657,13 +1658,13 @@ void M_WriteText(int x, int y, char* string)
 }
 
 
-//
-// CONTROL PANEL
-//
+/* */
+/* CONTROL PANEL */
+/* */
 
-//
-// M_Responder
-//
+/* */
+/* M_Responder */
+/* */
 doom_boolean M_Responder(event_t* ev)
 {
     int             ch;
@@ -1767,7 +1768,7 @@ doom_boolean M_Responder(event_t* ev)
         return false;
 
 
-    // Save Game string input
+    /* Save Game string input */
     if (saveStringEnter)
     {
         switch (ch)
@@ -1809,7 +1810,7 @@ doom_boolean M_Responder(event_t* ev)
         return true;
     }
 
-    // Take care of any messages that need input
+    /* Take care of any messages that need input */
     if (messageToPrint)
     {
         if (messageNeedsInput == true &&
@@ -1833,25 +1834,25 @@ doom_boolean M_Responder(event_t* ev)
     }
 
 
-    // F-Keys
+    /* F-Keys */
     if (!menuactive)
         switch (ch)
         {
-            case KEY_MINUS:         // Screen size down
+            case KEY_MINUS:         /* Screen size down */
                 if (automapactive || chat_on)
                     return false;
                 M_SizeDisplay(0);
                 S_StartSound(0, sfx_stnmov);
                 return true;
 
-            case KEY_EQUALS:        // Screen size up
+            case KEY_EQUALS:        /* Screen size up */
                 if (automapactive || chat_on)
                     return false;
                 M_SizeDisplay(1);
                 S_StartSound(0, sfx_stnmov);
                 return true;
 
-            case KEY_F1:            // Help key
+            case KEY_F1:            /* Help key */
                 M_StartControlPanel();
 
                 if (gamemode == retail)
@@ -1863,61 +1864,61 @@ doom_boolean M_Responder(event_t* ev)
                 S_StartSound(0, sfx_swtchn);
                 return true;
 
-            case KEY_F2:            // Save
+            case KEY_F2:            /* Save */
                 M_StartControlPanel();
                 S_StartSound(0, sfx_swtchn);
                 M_SaveGame(0);
                 return true;
 
-            case KEY_F3:            // Load
+            case KEY_F3:            /* Load */
                 M_StartControlPanel();
                 S_StartSound(0, sfx_swtchn);
                 M_LoadGame(0);
                 return true;
 
-            case KEY_F4:            // Sound Volume
+            case KEY_F4:            /* Sound Volume */
                 M_StartControlPanel();
                 currentMenu = &SoundDef;
                 itemOn = sfx_vol;
                 S_StartSound(0, sfx_swtchn);
                 return true;
 
-            // case KEY_F5:            // Detail toggle
-            //     M_ChangeDetail(0);
-            //     S_StartSound(0, sfx_swtchn);
-            //     return true;
+            /* case KEY_F5:            // Detail toggle */
+            /*     M_ChangeDetail(0); */
+            /*     S_StartSound(0, sfx_swtchn); */
+            /*     return true; */
 
-            case KEY_F5:            // Crosshair toggle
+            case KEY_F5:            /* Crosshair toggle */
                 M_ChangeCrosshair(0);
                 S_StartSound(0, sfx_swtchn);
                 return true;
 
-            case KEY_F6:            // Quicksave
+            case KEY_F6:            /* Quicksave */
                 S_StartSound(0, sfx_swtchn);
                 M_QuickSave();
                 return true;
 
-            case KEY_F7:            // End game
+            case KEY_F7:            /* End game */
                 S_StartSound(0, sfx_swtchn);
                 M_EndGame(0);
                 return true;
 
-            case KEY_F8:            // Toggle messages
+            case KEY_F8:            /* Toggle messages */
                 M_ChangeMessages(0);
                 S_StartSound(0, sfx_swtchn);
                 return true;
 
-            case KEY_F9:            // Quickload
+            case KEY_F9:            /* Quickload */
                 S_StartSound(0, sfx_swtchn);
                 M_QuickLoad();
                 return true;
 
-            case KEY_F10:           // Quit DOOM
+            case KEY_F10:           /* Quit DOOM */
                 S_StartSound(0, sfx_swtchn);
                 M_QuitDOOM(0);
                 return true;
 
-            case KEY_F11:           // gamma toggle
+            case KEY_F11:           /* gamma toggle */
                 usegamma++;
                 if (usegamma > 4)
                     usegamma = 0;
@@ -1928,7 +1929,7 @@ doom_boolean M_Responder(event_t* ev)
         }
 
 
-    // Pop-up menu?
+    /* Pop-up menu? */
     if (!menuactive)
     {
         if (ch == KEY_ESCAPE)
@@ -1941,7 +1942,7 @@ doom_boolean M_Responder(event_t* ev)
     }
 
 
-    // Keys usable within menu
+    /* Keys usable within menu */
     switch (ch)
     {
         case KEY_DOWNARROW:
@@ -1989,7 +1990,7 @@ doom_boolean M_Responder(event_t* ev)
                 currentMenu->lastOn = itemOn;
                 if (currentMenu->menuitems[itemOn].status == 2)
                 {
-                    currentMenu->menuitems[itemOn].routine(1);      // right arrow
+                    currentMenu->menuitems[itemOn].routine(1);      /* right arrow */
                     S_StartSound(0, sfx_stnmov);
                 }
                 else
@@ -2039,26 +2040,26 @@ doom_boolean M_Responder(event_t* ev)
 }
 
 
-//
-// M_StartControlPanel
-//
+/* */
+/* M_StartControlPanel */
+/* */
 void M_StartControlPanel(void)
 {
-    // intro might call this repeatedly
+    /* intro might call this repeatedly */
     if (menuactive)
         return;
 
     menuactive = 1;
-    currentMenu = &MainDef;         // JDC
-    itemOn = currentMenu->lastOn;   // JDC
+    currentMenu = &MainDef;         /* JDC */
+    itemOn = currentMenu->lastOn;   /* JDC */
 }
 
 
-//
-// M_Drawer
-// Called after the view has been rendered,
-// but before it has been blitted.
-//
+/* */
+/* M_Drawer */
+/* Called after the view has been rendered, */
+/* but before it has been blitted. */
+/* */
 void M_Drawer(void)
 {
     static short x;
@@ -2071,7 +2072,7 @@ void M_Drawer(void)
     inhelpscreens = false;
 
 
-    // Horiz. & Vertically center string and print it.
+    /* Horiz. & Vertically center string and print it. */
     if (messageToPrint)
     {
         start = 0;
@@ -2103,13 +2104,14 @@ void M_Drawer(void)
     if (!menuactive)
         return;
 
-    // Darken background so the menu is more readable.
+    /* Darken background so the menu is more readable. */
     if (doom_flags & DOOM_FLAG_MENU_DARKEN_BG)
     {
         extern byte* screens[5];
         extern unsigned char screen_palette[256 * 3];
         extern lighttable_t* colormaps;
-        for (int j = 0, len = SCREENWIDTH * SCREENHEIGHT; j < len; ++j)
+        int j, len;
+        for (j = 0, len = SCREENWIDTH * SCREENHEIGHT; j < len; ++j)
         {
             byte color = screens[0][j];
             color = colormaps[color + (20 * 256)];
@@ -2118,9 +2120,9 @@ void M_Drawer(void)
     }
 
     if (currentMenu->routine)
-        currentMenu->routine();         // call Draw routine
+        currentMenu->routine();         /* call Draw routine */
 
-    // DRAW MENU
+    /* DRAW MENU */
     x = currentMenu->x;
     y = currentMenu->y;
     max = currentMenu->numitems;
@@ -2143,25 +2145,25 @@ void M_Drawer(void)
     }
 
 
-    // DRAW SKULL
+    /* DRAW SKULL */
     V_DrawPatchDirect(x + SKULLXOFF, currentMenu->y - 5 + itemOn * LINEHEIGHT, 0,
                       W_CacheLumpName(skullName[whichSkull], PU_CACHE));
 
 }
 
 
-//
-// M_ClearMenus
-//
+/* */
+/* M_ClearMenus */
+/* */
 void M_ClearMenus(void)
 {
     menuactive = 0;
 }
 
 
-//
-// M_SetupNextMenu
-//
+/* */
+/* M_SetupNextMenu */
+/* */
 void M_SetupNextMenu(menu_t* menudef)
 {
     currentMenu = menudef;
@@ -2169,9 +2171,9 @@ void M_SetupNextMenu(menu_t* menudef)
 }
 
 
-//
-// M_Ticker
-//
+/* */
+/* M_Ticker */
+/* */
 void M_Ticker(void)
 {
     if (--skullAnimCounter <= 0)
@@ -2182,9 +2184,9 @@ void M_Ticker(void)
 }
 
 
-//
-// M_Init
-//
+/* */
+/* M_Init */
+/* */
 void M_Init(void)
 {
     doom_boolean hide_mouse = (doom_flags & DOOM_FLAG_HIDE_MOUSE_OPTIONS) ? true : false;
@@ -2230,15 +2232,15 @@ void M_Init(void)
     messageLastMenuActive = menuactive;
     quickSaveSlot = -1;
 
-    // Here we could catch other version dependencies,
-    //  like HELP1/2, and four episodes.
+    /* Here we could catch other version dependencies, */
+    /*  like HELP1/2, and four episodes. */
 
     switch (gamemode)
     {
         case commercial:
-            // This is used because DOOM 2 had only one HELP
-            //  page. I use CREDIT as second page now, but
-            //  kept this hack for educational purposes.
+            /* This is used because DOOM 2 had only one HELP */
+            /*  page. I use CREDIT as second page now, but */
+            /*  kept this hack for educational purposes. */
             MainMenu[readthis] = MainMenu[quitdoom];
             MainDef.numitems--;
             MainDef.y += 8;
@@ -2249,14 +2251,14 @@ void M_Init(void)
             ReadMenu1[0].routine = M_FinishReadThis;
             break;
         case shareware:
-            // Episode 2 and 3 are handled,
-            //  branching to an ad screen.
+            /* Episode 2 and 3 are handled, */
+            /*  branching to an ad screen. */
         case registered:
-            // We need to remove the fourth episode.
+            /* We need to remove the fourth episode. */
             EpiDef.numitems--;
             break;
         case retail:
-            // We are fine.
+            /* We are fine. */
         default:
             break;
     }

@@ -25,21 +25,15 @@ class File:
         # we can't comment those out. For DOOM.c, only comment out quoted
         # includes. Otherwise, comment all of them.
         if os.path.basename(filename) == "DOOM.c":
-            self.content = re.sub(r'#include[ \t]+\"', '//#include "', self.content)
+            self.content = re.sub(r'^(#include[ \t]+"[^"]*")', r'/* \1 */', self.content, flags=re.MULTILINE)
         else:
-            self.content = re.sub(r'#include', '//#include', self.content)
+            self.content = re.sub(r'^(#include[ \t]+(?:"[^"]*"|<[^>]*>))', r'/* \1 */', self.content, flags=re.MULTILINE)
 
         # Remove copyrighted block of text at the top (We include copyright at the top of the PureDOOM.h)
-        # This is done by finding the first non-empty line that doesn't start with `//`
-        # Note the use of `:=`: https://docs.python.org/3/whatsnew/3.8.html#assignment-expressions
-        if (match := re.search(r'(^|\n)(?!//|\n)', self.content)) is not None:
-            # Get rid of everything up to and including the first match
-            # This works because the match is for the character preceeding where
-            # we should start - either `^` or the preceeding newline.
-            self.content = self.content[match.end():]
+        self.content = re.sub(r'^(?:[ \t]*/\*[^\n]*\*/[ \t]*\n|[ \t]*\n)+', '', self.content)
 
         # Clean up some "logs" at the end of the file
-        self.content = re.sub(r'\/\/-----------------------------------------------------------------------------\n\/\/\n\/\/ \$Log\:\$\n\/\/\n\/\/-----------------------------------------------------------------------------', '', self.content)
+        self.content = re.sub(r'/\*-----------------------------------------------------------------------------\s*\*/\n/\*\s*\*/\n/\*\s*\$Log:\$\s*\*/\n/\*\s*\*/\n/\*-----------------------------------------------------------------------------\s*\*/', '', self.content)
 
         self.name = os.path.basename(filename)
 
@@ -96,7 +90,7 @@ for file in code_files:
     print("Concat: " + file.name)
     final += file.content
 
-final += "\n#endif // DOOM_IMPLEMENTATION\n"
+final += "\n#endif /* DOOM_IMPLEMENTATION */\n"
 
 # Output single header
 with open("../PureDOOM.h", "w") as file:

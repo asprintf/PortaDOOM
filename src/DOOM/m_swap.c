@@ -1,25 +1,25 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Endianess handling, swapping 16bit and 32bit.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Endianess handling, swapping 16bit and 32bit. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -27,27 +27,45 @@
 #include "m_swap.h"
 
 
-// Not needed with big endian.
-#ifdef __BIG_ENDIAN__
-
-
-// Swap 16bit, that is, MSB and LSB byte.
-unsigned short SwapSHORT(unsigned short x)
+unsigned short doom_read_u16_le(const void* p)
 {
-    // No masking with 0xFF should be necessary. 
-    return (x >> 8) | (x << 8);
+    const unsigned char* b = (const unsigned char*)p;
+    return (unsigned short)((unsigned short)b[0] | ((unsigned short)b[1] << 8));
 }
 
-
-// Swapping 32bit.
-unsigned long SwapLONG(unsigned long x)
+short doom_read_i16_le(const void* p)
 {
-    return
-        (x >> 24)
-        | ((x >> 8) & 0xff00)
-        | ((x << 8) & 0xff0000)
-        | (x << 24);
+    unsigned short u = doom_read_u16_le(p);
+    return (u & 0x8000U) ? (short)((int)u - 65536) : (short)u;
 }
 
+unsigned int doom_read_u32_le(const void* p)
+{
+    const unsigned char* b = (const unsigned char*)p;
+    return ((unsigned int)b[0])
+         | ((unsigned int)b[1] << 8)
+         | ((unsigned int)b[2] << 16)
+         | ((unsigned int)b[3] << 24);
+}
 
-#endif
+int doom_read_i32_le(const void* p)
+{
+    unsigned int u = doom_read_u32_le(p);
+    return (u & 0x80000000UL) ? (int)(-(int)(~u) - 1) : (int)u;
+}
+
+void doom_write_u16_le(void* p, unsigned short v)
+{
+    unsigned char* b = (unsigned char*)p;
+    b[0] = (unsigned char)(v & 0xFFU);
+    b[1] = (unsigned char)((v >> 8) & 0xFFU);
+}
+
+void doom_write_u32_le(void* p, unsigned int v)
+{
+    unsigned char* b = (unsigned char*)p;
+    b[0] = (unsigned char)(v & 0xFFU);
+    b[1] = (unsigned char)((v >> 8) & 0xFFU);
+    b[2] = (unsigned char)((v >> 16) & 0xFFU);
+    b[3] = (unsigned char)((v >> 24) & 0xFFU);
+}

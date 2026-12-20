@@ -1,27 +1,27 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Enemy thinking, AI.
-//        Action Pointer Functions
-//        that are associated with states/frames. 
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Enemy thinking, AI. */
+/*        Action Pointer Functions */
+/*        that are associated with states/frames.  */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -34,9 +34,9 @@
 #include "p_local.h"
 #include "s_sound.h"
 #include "g_game.h"
-#include "doomstat.h" // State.
-#include "r_state.h" // State.
-#include "sounds.h" // Data.
+#include "doomstat.h" /* State. */
+#include "r_state.h" /* State. */
+#include "sounds.h" /* Data. */
 
 
 #define MAXSPECIALCROSS 8
@@ -59,9 +59,9 @@ typedef enum
 } dirtype_t;
 
 
-//
-// P_NewChaseDir related LUT.
-//
+/* */
+/* P_NewChaseDir related LUT. */
+/* */
 dirtype_t opposite[] =
 {
   DI_WEST, DI_SOUTHWEST, DI_SOUTH, DI_SOUTHEAST,
@@ -96,31 +96,31 @@ void A_ReFire(player_t* player, pspdef_t* psp);
 void A_SpawnFly(mobj_t* mo);
 
 
-//
-// ENEMY THINKING
-// Enemies are allways spawned
-// with targetplayer = -1, threshold = 0
-// Most monsters are spawned unaware of all players,
-// but some can be made preaware
-//
+/* */
+/* ENEMY THINKING */
+/* Enemies are allways spawned */
+/* with targetplayer = -1, threshold = 0 */
+/* Most monsters are spawned unaware of all players, */
+/* but some can be made preaware */
+/* */
 
 
-//
-// Called by P_NoiseAlert.
-// Recursively traverse adjacent sectors,
-// sound blocking lines cut off traversal.
-//
+/* */
+/* Called by P_NoiseAlert. */
+/* Recursively traverse adjacent sectors, */
+/* sound blocking lines cut off traversal. */
+/* */
 void P_RecursiveSound(sector_t* sec, int soundblocks)
 {
     int i;
     line_t* check;
     sector_t* other;
 
-    // wake up all monsters in this sector
+    /* wake up all monsters in this sector */
     if (sec->validcount == validcount
         && sec->soundtraversed <= soundblocks + 1)
     {
-        return; // already flooded
+        return; /* already flooded */
     }
 
     sec->validcount = validcount;
@@ -136,7 +136,7 @@ void P_RecursiveSound(sector_t* sec, int soundblocks)
         P_LineOpening(check);
 
         if (openrange <= 0)
-            continue; // closed door
+            continue; /* closed door */
 
         if (sides[check->sidenum[0]].sector == sec)
             other = sides[check->sidenum[1]].sector;
@@ -154,11 +154,11 @@ void P_RecursiveSound(sector_t* sec, int soundblocks)
 }
 
 
-//
-// P_NoiseAlert
-// If a monster yells at a player,
-// it will alert other monsters to the player.
-//
+/* */
+/* P_NoiseAlert */
+/* If a monster yells at a player, */
+/* it will alert other monsters to the player. */
+/* */
 void P_NoiseAlert(mobj_t* target, mobj_t* emmiter)
 {
     soundtarget = target;
@@ -167,9 +167,9 @@ void P_NoiseAlert(mobj_t* target, mobj_t* emmiter)
 }
 
 
-//
-// P_CheckMeleeRange
-//
+/* */
+/* P_CheckMeleeRange */
+/* */
 doom_boolean P_CheckMeleeRange(mobj_t* actor)
 {
     mobj_t* pl;
@@ -191,9 +191,9 @@ doom_boolean P_CheckMeleeRange(mobj_t* actor)
 }
 
 
-//
-// P_CheckMissileRange
-//
+/* */
+/* P_CheckMissileRange */
+/* */
 doom_boolean P_CheckMissileRange(mobj_t* actor)
 {
     fixed_t dist;
@@ -203,35 +203,35 @@ doom_boolean P_CheckMissileRange(mobj_t* actor)
 
     if (actor->flags & MF_JUSTHIT)
     {
-        // the target just hit the enemy,
-        // so fight back!
+        /* the target just hit the enemy, */
+        /* so fight back! */
         actor->flags &= ~MF_JUSTHIT;
         return true;
     }
 
     if (actor->reactiontime)
-        return false; // do not attack yet
+        return false; /* do not attack yet */
 
-    // OPTIMIZE: get this from a global checksight
+    /* OPTIMIZE: get this from a global checksight */
     dist = P_AproxDistance(actor->x - actor->target->x,
                            actor->y - actor->target->y) - 64 * FRACUNIT;
 
     if (!actor->info->meleestate)
-        dist -= 128 * FRACUNIT; // no melee attack, so fire more
+        dist -= 128 * FRACUNIT; /* no melee attack, so fire more */
 
     dist >>= 16;
 
     if (actor->type == MT_VILE)
     {
         if (dist > 14 * 64)
-            return false; // too far away
+            return false; /* too far away */
     }
 
 
     if (actor->type == MT_UNDEAD)
     {
         if (dist < 196)
-            return false; // close for fist attack
+            return false; /* close for fist attack */
         dist >>= 1;
     }
 
@@ -255,11 +255,11 @@ doom_boolean P_CheckMissileRange(mobj_t* actor)
 }
 
 
-//
-// P_Move
-// Move in the current direction,
-// returns false if the move is blocked.
-//
+/* */
+/* P_Move */
+/* Move in the current direction, */
+/* returns false if the move is blocked. */
+/* */
 doom_boolean P_Move(mobj_t* actor)
 {
     fixed_t tryx;
@@ -267,8 +267,8 @@ doom_boolean P_Move(mobj_t* actor)
 
     line_t* ld;
 
-    // warning: 'catch', 'throw', and 'try'
-    // are all C++ reserved words
+    /* warning: 'catch', 'throw', and 'try' */
+    /* are all C++ reserved words */
     doom_boolean try_ok;
     doom_boolean good;
 
@@ -285,10 +285,10 @@ doom_boolean P_Move(mobj_t* actor)
 
     if (!try_ok)
     {
-        // open any specials
+        /* open any specials */
         if (actor->flags & MF_FLOAT && floatok)
         {
-            // must adjust height
+            /* must adjust height */
             if (actor->z < tmfloorz)
                 actor->z += FLOATSPEED;
             else
@@ -306,9 +306,9 @@ doom_boolean P_Move(mobj_t* actor)
         while (numspechit--)
         {
             ld = spechit[numspechit];
-            // if the special is not a door
-            // that can be opened,
-            // return false
+            /* if the special is not a door */
+            /* that can be opened, */
+            /* return false */
             if (P_UseSpecialLine(actor, ld, 0))
                 good = true;
         }
@@ -326,17 +326,17 @@ doom_boolean P_Move(mobj_t* actor)
 }
 
 
-//
-// TryWalk
-// Attempts to move actor on
-// in its current (ob->moveangle) direction.
-// If blocked by either a wall or an actor
-// returns FALSE
-// If move is either clear or blocked only by a door,
-// returns TRUE and sets...
-// If a door is in the way,
-// an OpenDoor call is made to start it opening.
-//
+/* */
+/* TryWalk */
+/* Attempts to move actor on */
+/* in its current (ob->moveangle) direction. */
+/* If blocked by either a wall or an actor */
+/* returns FALSE */
+/* If move is either clear or blocked only by a door, */
+/* returns TRUE and sets... */
+/* If a door is in the way, */
+/* an OpenDoor call is made to start it opening. */
+/* */
 doom_boolean P_TryWalk(mobj_t* actor)
 {
     if (!P_Move(actor))
@@ -384,7 +384,7 @@ void P_NewChaseDir(mobj_t* actor)
     else
         d[2] = DI_NODIR;
 
-    // try direct route
+    /* try direct route */
     if (d[1] != DI_NODIR
         && d[2] != DI_NODIR)
     {
@@ -393,7 +393,7 @@ void P_NewChaseDir(mobj_t* actor)
             return;
     }
 
-    // try other directions
+    /* try other directions */
     if (P_Random() > 200
         || doom_abs(deltay) > doom_abs(deltax))
     {
@@ -412,7 +412,7 @@ void P_NewChaseDir(mobj_t* actor)
         actor->movedir = d[1];
         if (P_TryWalk(actor))
         {
-            // either moved forward or attacked
+            /* either moved forward or attacked */
             return;
         }
     }
@@ -425,8 +425,8 @@ void P_NewChaseDir(mobj_t* actor)
             return;
     }
 
-    // there is no direct path to the player,
-    // so pick another direction.
+    /* there is no direct path to the player, */
+    /* so pick another direction. */
     if (olddir != DI_NODIR)
     {
         actor->movedir = olddir;
@@ -435,7 +435,7 @@ void P_NewChaseDir(mobj_t* actor)
             return;
     }
 
-    // randomly determine direction of search
+    /* randomly determine direction of search */
     if (P_Random() & 1)
     {
         for (tdir = DI_EAST;
@@ -474,15 +474,15 @@ void P_NewChaseDir(mobj_t* actor)
             return;
     }
 
-    actor->movedir = DI_NODIR; // can not move
+    actor->movedir = DI_NODIR; /* can not move */
 }
 
 
-//
-// P_LookForPlayers
-// If allaround is false, only look 180 degrees in front.
-// Returns true if a player is targeted.
-//
+/* */
+/* P_LookForPlayers */
+/* If allaround is false, only look 180 degrees in front. */
+/* Returns true if a player is targeted. */
+/* */
 doom_boolean P_LookForPlayers(mobj_t* actor, doom_boolean allaround)
 {
     int c;
@@ -505,17 +505,17 @@ doom_boolean P_LookForPlayers(mobj_t* actor, doom_boolean allaround)
         if (c++ == 2
             || actor->lastlook == stop)
         {
-            // done looking
+            /* done looking */
             return false;
         }
 
         player = &players[actor->lastlook];
 
         if (player->health <= 0)
-            continue;                // dead
+            continue;                /* dead */
 
         if (!P_CheckSight(actor, player->mo))
-            continue;                // out of sight
+            continue;                /* out of sight */
 
         if (!allaround)
         {
@@ -529,9 +529,9 @@ doom_boolean P_LookForPlayers(mobj_t* actor, doom_boolean allaround)
             {
                 dist = P_AproxDistance(player->mo->x - actor->x,
                                        player->mo->y - actor->y);
-                // if real close, react anyway
+                /* if real close, react anyway */
                 if (dist > MELEERANGE)
-                    continue;        // behind back
+                    continue;        /* behind back */
             }
         }
 
@@ -543,11 +543,11 @@ doom_boolean P_LookForPlayers(mobj_t* actor, doom_boolean allaround)
 }
 
 
-//
-// A_KeenDie
-// DOOM II special, map 32.
-// Uses special tag 666.
-//
+/* */
+/* A_KeenDie */
+/* DOOM II special, map 32. */
+/* Uses special tag 666. */
+/* */
 void A_KeenDie(mobj_t* mo)
 {
     thinker_t* th;
@@ -556,8 +556,8 @@ void A_KeenDie(mobj_t* mo)
 
     A_Fall(mo);
 
-    // scan the remaining thinkers
-    // to see if all Keens are dead
+    /* scan the remaining thinkers */
+    /* to see if all Keens are dead */
     for (th = thinkercap.next; th != &thinkercap; th = th->next)
     {
         if (th->function.acp1 != (actionf_p1)P_MobjThinker)
@@ -568,7 +568,7 @@ void A_KeenDie(mobj_t* mo)
             && mo2->type == mo->type
             && mo2->health > 0)
         {
-            // other Keen not dead
+            /* other Keen not dead */
             return;
         }
     }
@@ -578,19 +578,19 @@ void A_KeenDie(mobj_t* mo)
 }
 
 
-//
-// ACTION ROUTINES
-//
+/* */
+/* ACTION ROUTINES */
+/* */
 
-//
-// A_Look
-// Stay in state until a player is sighted.
-//
+/* */
+/* A_Look */
+/* Stay in state until a player is sighted. */
+/* */
 void A_Look(mobj_t* actor)
 {
     mobj_t* targ;
 
-    actor->threshold = 0; // any shot will wake up
+    actor->threshold = 0; /* any shot will wake up */
     targ = actor->subsector->sector->soundtarget;
 
     if (targ
@@ -611,7 +611,7 @@ void A_Look(mobj_t* actor)
     if (!P_LookForPlayers(actor, false))
         return;
 
-    // go into chase state
+    /* go into chase state */
 seeyou:
     if (actor->info->seesound)
     {
@@ -638,7 +638,7 @@ seeyou:
         if (actor->type == MT_SPIDER
             || actor->type == MT_CYBORG)
         {
-            // full volume
+            /* full volume */
             S_StartSound(0, sound);
         }
         else
@@ -649,11 +649,11 @@ seeyou:
 }
 
 
-//
-// A_Chase
-// Actor has a melee attack,
-// so it tries to close as fast as possible
-//
+/* */
+/* A_Chase */
+/* Actor has a melee attack, */
+/* so it tries to close as fast as possible */
+/* */
 void A_Chase(mobj_t* actor)
 {
     int delta;
@@ -661,7 +661,7 @@ void A_Chase(mobj_t* actor)
     if (actor->reactiontime)
         actor->reactiontime--;
 
-    // modify target threshold
+    /* modify target threshold */
     if (actor->threshold)
     {
         if (!actor->target
@@ -673,7 +673,7 @@ void A_Chase(mobj_t* actor)
             actor->threshold--;
     }
 
-    // turn towards movement direction if not there yet
+    /* turn towards movement direction if not there yet */
     if (actor->movedir < 8)
     {
         actor->angle &= (7 << 29);
@@ -688,15 +688,15 @@ void A_Chase(mobj_t* actor)
     if (!actor->target
         || !(actor->target->flags & MF_SHOOTABLE))
     {
-        // look for a new target
+        /* look for a new target */
         if (P_LookForPlayers(actor, true))
-            return;         // got a new target
+            return;         /* got a new target */
 
         P_SetMobjState(actor, actor->info->spawnstate);
         return;
     }
 
-    // do not attack twice in a row
+    /* do not attack twice in a row */
     if (actor->flags & MF_JUSTATTACKED)
     {
         actor->flags &= ~MF_JUSTATTACKED;
@@ -705,7 +705,7 @@ void A_Chase(mobj_t* actor)
         return;
     }
 
-    // check for melee attack
+    /* check for melee attack */
     if (actor->info->meleestate
         && P_CheckMeleeRange(actor))
     {
@@ -716,7 +716,7 @@ void A_Chase(mobj_t* actor)
         return;
     }
 
-    // check for missile attack
+    /* check for missile attack */
     if (actor->info->missilestate)
     {
         if (gameskill < sk_nightmare
@@ -733,25 +733,25 @@ void A_Chase(mobj_t* actor)
         return;
     }
 
-    // ?
+    /* ? */
 nomissile:
-    // possibly choose another target
+    /* possibly choose another target */
     if (netgame
         && !actor->threshold
         && !P_CheckSight(actor, actor->target))
     {
         if (P_LookForPlayers(actor, true))
-            return;        // got a new target
+            return;        /* got a new target */
     }
 
-    // chase towards player
+    /* chase towards player */
     if (--actor->movecount < 0
         || !P_Move(actor))
     {
         P_NewChaseDir(actor);
     }
 
-    // make active sound
+    /* make active sound */
     if (actor->info->activesound
         && P_Random() < 3)
     {
@@ -760,9 +760,9 @@ nomissile:
 }
 
 
-//
-// A_FaceTarget
-//
+/* */
+/* A_FaceTarget */
+/* */
 void A_FaceTarget(mobj_t* actor)
 {
     if (!actor->target)
@@ -780,9 +780,9 @@ void A_FaceTarget(mobj_t* actor)
 }
 
 
-//
-// A_PosAttack
-//
+/* */
+/* A_PosAttack */
+/* */
 void A_PosAttack(mobj_t* actor)
 {
     int angle;
@@ -851,7 +851,7 @@ void A_CPosAttack(mobj_t* actor)
 
 void A_CPosRefire(mobj_t* actor)
 {
-    // keep firing unless target got out of sight
+    /* keep firing unless target got out of sight */
     A_FaceTarget(actor);
 
     if (P_Random() < 40)
@@ -868,7 +868,7 @@ void A_CPosRefire(mobj_t* actor)
 
 void A_SpidRefire(mobj_t* actor)
 {
-    // keep firing unless target got out of sight
+    /* keep firing unless target got out of sight */
     A_FaceTarget(actor);
 
     if (P_Random() < 10)
@@ -890,14 +890,14 @@ void A_BspiAttack(mobj_t* actor)
 
     A_FaceTarget(actor);
 
-    // launch a missile
+    /* launch a missile */
     P_SpawnMissile(actor, actor->target, MT_ARACHPLAZ);
 }
 
 
-//
-// A_TroopAttack
-//
+/* */
+/* A_TroopAttack */
+/* */
 void A_TroopAttack(mobj_t* actor)
 {
     int damage;
@@ -914,7 +914,7 @@ void A_TroopAttack(mobj_t* actor)
         return;
     }
 
-    // launch a missile
+    /* launch a missile */
     P_SpawnMissile(actor, actor->target, MT_TROOPSHOT);
 }
 
@@ -950,7 +950,7 @@ void A_HeadAttack(mobj_t* actor)
         return;
     }
 
-    // launch a missile
+    /* launch a missile */
     P_SpawnMissile(actor, actor->target, MT_HEADSHOT);
 }
 
@@ -980,14 +980,14 @@ void A_BruisAttack(mobj_t* actor)
         return;
     }
 
-    // launch a missile
+    /* launch a missile */
     P_SpawnMissile(actor, actor->target, MT_BRUISERSHOT);
 }
 
 
-//
-// A_SkelMissile
-//
+/* */
+/* A_SkelMissile */
+/* */
 void A_SkelMissile(mobj_t* actor)
 {
     mobj_t* mo;
@@ -996,9 +996,9 @@ void A_SkelMissile(mobj_t* actor)
         return;
 
     A_FaceTarget(actor);
-    actor->z += 16 * FRACUNIT; // so missile spawns higher
+    actor->z += 16 * FRACUNIT; /* so missile spawns higher */
     mo = P_SpawnMissile(actor, actor->target, MT_TRACER);
-    actor->z -= 16 * FRACUNIT; // back to normal
+    actor->z -= 16 * FRACUNIT; /* back to normal */
 
     mo->x += mo->momx;
     mo->y += mo->momy;
@@ -1017,7 +1017,7 @@ void A_Tracer(mobj_t* actor)
     if (gametic & 3)
         return;
 
-    // spawn a puff of smoke behind the rocket                
+    /* spawn a puff of smoke behind the rocket                 */
     P_SpawnPuff(actor->x, actor->y, actor->z);
 
     th = P_SpawnMobj(actor->x - actor->momx,
@@ -1029,13 +1029,13 @@ void A_Tracer(mobj_t* actor)
     if (th->tics < 1)
         th->tics = 1;
 
-    // adjust direction
+    /* adjust direction */
     dest = actor->tracer;
 
     if (!dest || dest->health <= 0)
         return;
 
-    // change angle        
+    /* change angle         */
     exact = R_PointToAngle2(actor->x,
                             actor->y,
                             dest->x,
@@ -1061,7 +1061,7 @@ void A_Tracer(mobj_t* actor)
     actor->momx = FixedMul(actor->info->speed, finecosine[exact]);
     actor->momy = FixedMul(actor->info->speed, finesine[exact]);
 
-    // change slope
+    /* change slope */
     dist = P_AproxDistance(dest->x - actor->x,
                            dest->y - actor->y);
 
@@ -1106,29 +1106,29 @@ void A_SkelFist(mobj_t* actor)
 }
 
 
-//
-// PIT_VileCheck
-// Detect a corpse that could be raised.
-//
+/* */
+/* PIT_VileCheck */
+/* Detect a corpse that could be raised. */
+/* */
 doom_boolean PIT_VileCheck(mobj_t* thing)
 {
     int maxdist;
     doom_boolean check;
 
     if (!(thing->flags & MF_CORPSE))
-        return true; // not a monster
+        return true; /* not a monster */
 
     if (thing->tics != -1)
-        return true; // not lying still yet
+        return true; /* not lying still yet */
 
     if (thing->info->raisestate == S_NULL)
-        return true; // monster doesn't have a raise state
+        return true; /* monster doesn't have a raise state */
 
     maxdist = thing->info->radius + mobjinfo[MT_VILE].radius;
 
     if (doom_abs(thing->x - viletryx) > maxdist
         || doom_abs(thing->y - viletryy) > maxdist)
-        return true; // not actually touching
+        return true; /* not actually touching */
 
     corpsehit = thing;
     corpsehit->momx = corpsehit->momy = 0;
@@ -1137,16 +1137,16 @@ doom_boolean PIT_VileCheck(mobj_t* thing)
     corpsehit->height >>= 2;
 
     if (!check)
-        return true; // doesn't fit here
+        return true; /* doesn't fit here */
 
-    return false; // got one, so stop checking
+    return false; /* got one, so stop checking */
 }
 
 
-//
-// A_VileChase
-// Check for ressurecting a body
-//
+/* */
+/* A_VileChase */
+/* Check for ressurecting a body */
+/* */
 void A_VileChase(mobj_t* actor)
 {
     int xl;
@@ -1162,7 +1162,7 @@ void A_VileChase(mobj_t* actor)
 
     if (actor->movedir != DI_NODIR)
     {
-        // check for corpses to raise
+        /* check for corpses to raise */
         viletryx =
             actor->x + actor->info->speed * xspeed[actor->movedir];
         viletryy =
@@ -1178,12 +1178,12 @@ void A_VileChase(mobj_t* actor)
         {
             for (by = yl; by <= yh; by++)
             {
-                // Call PIT_VileCheck to check
-                // whether object is a corpse
-                // that canbe raised.
+                /* Call PIT_VileCheck to check */
+                /* whether object is a corpse */
+                /* that canbe raised. */
                 if (!P_BlockThingsIterator(bx, by, PIT_VileCheck))
                 {
-                    // got one!
+                    /* got one! */
                     temp = actor->target;
                     actor->target = corpsehit;
                     A_FaceTarget(actor);
@@ -1205,24 +1205,24 @@ void A_VileChase(mobj_t* actor)
         }
     }
 
-    // Return to normal attack.
+    /* Return to normal attack. */
     A_Chase(actor);
 }
 
 
-//
-// A_VileStart
-//
+/* */
+/* A_VileStart */
+/* */
 void A_VileStart(mobj_t* actor)
 {
     S_StartSound(actor, sfx_vilatk);
 }
 
 
-//
-// A_Fire
-// Keep fire in front of player unless out of sight
-//
+/* */
+/* A_Fire */
+/* Keep fire in front of player unless out of sight */
+/* */
 void A_StartFire(mobj_t* actor)
 {
     S_StartSound(actor, sfx_flamst);
@@ -1246,7 +1246,7 @@ void A_Fire(mobj_t* actor)
     if (!dest)
         return;
 
-    // don't move it if the vile lost sight
+    /* don't move it if the vile lost sight */
     if (!P_CheckSight(actor->target, dest))
         return;
 
@@ -1260,10 +1260,10 @@ void A_Fire(mobj_t* actor)
 }
 
 
-//
-// A_VileTarget
-// Spawn the hellfire
-//
+/* */
+/* A_VileTarget */
+/* Spawn the hellfire */
+/* */
 void A_VileTarget(mobj_t* actor)
 {
     mobj_t* fog;
@@ -1284,9 +1284,9 @@ void A_VileTarget(mobj_t* actor)
 }
 
 
-//
-// A_VileAttack
-//
+/* */
+/* A_VileAttack */
+/* */
 void A_VileAttack(mobj_t* actor)
 {
     mobj_t* fire;
@@ -1311,19 +1311,19 @@ void A_VileAttack(mobj_t* actor)
     if (!fire)
         return;
 
-    // move the fire between the vile and the player
+    /* move the fire between the vile and the player */
     fire->x = actor->target->x - FixedMul(24 * FRACUNIT, finecosine[an]);
     fire->y = actor->target->y - FixedMul(24 * FRACUNIT, finesine[an]);
     P_RadiusAttack(fire, actor, 70);
 }
 
 
-//
-// Mancubus attack,
-// firing three missiles (bruisers)
-// in three different directions?
-// Doesn't look like it. 
-//
+/* */
+/* Mancubus attack, */
+/* firing three missiles (bruisers) */
+/* in three different directions? */
+/* Doesn't look like it.  */
+/* */
 void A_FatRaise(mobj_t* actor)
 {
     A_FaceTarget(actor);
@@ -1337,7 +1337,7 @@ void A_FatAttack1(mobj_t* actor)
     int an;
 
     A_FaceTarget(actor);
-    // Change direction  to ...
+    /* Change direction  to ... */
     actor->angle += FATSPREAD;
     P_SpawnMissile(actor, actor->target, MT_FATSHOT);
 
@@ -1355,7 +1355,7 @@ void A_FatAttack2(mobj_t* actor)
     int an;
 
     A_FaceTarget(actor);
-    // Now here choose opposite deviation.
+    /* Now here choose opposite deviation. */
     actor->angle -= FATSPREAD;
     P_SpawnMissile(actor, actor->target, MT_FATSHOT);
 
@@ -1388,10 +1388,10 @@ void A_FatAttack3(mobj_t* actor)
 }
 
 
-//
-// SkullAttack
-// Fly at the player like a missile.
-//
+/* */
+/* SkullAttack */
+/* Fly at the player like a missile. */
+/* */
 void A_SkullAttack(mobj_t* actor)
 {
     mobj_t* dest;
@@ -1418,10 +1418,10 @@ void A_SkullAttack(mobj_t* actor)
 }
 
 
-//
-// A_PainShootSkull
-// Spawn a lost soul and launch it at the target
-//
+/* */
+/* A_PainShootSkull */
+/* Spawn a lost soul and launch it at the target */
+/* */
 void A_PainShootSkull(mobj_t* actor, angle_t angle)
 {
     fixed_t x;
@@ -1434,7 +1434,7 @@ void A_PainShootSkull(mobj_t* actor, angle_t angle)
     int count;
     thinker_t* currentthinker;
 
-    // count total number of skull currently on the level
+    /* count total number of skull currently on the level */
     count = 0;
 
     currentthinker = thinkercap.next;
@@ -1446,12 +1446,12 @@ void A_PainShootSkull(mobj_t* actor, angle_t angle)
         currentthinker = currentthinker->next;
     }
 
-    // if there are allready 20 skulls on the level,
-    // don't spit another one
+    /* if there are allready 20 skulls on the level, */
+    /* don't spit another one */
     if (count > 20)
         return;
 
-    // okay, there's playe for another one
+    /* okay, there's playe for another one */
     an = angle >> ANGLETOFINESHIFT;
 
     prestep =
@@ -1464,10 +1464,10 @@ void A_PainShootSkull(mobj_t* actor, angle_t angle)
 
     newmobj = P_SpawnMobj(x, y, z, MT_SKULL);
 
-    // Check for movements.
+    /* Check for movements. */
     if (!P_TryMove(newmobj, newmobj->x, newmobj->y))
     {
-        // kill it immediately
+        /* kill it immediately */
         P_DamageMobj(newmobj, actor, actor, 10000);
         return;
     }
@@ -1477,10 +1477,10 @@ void A_PainShootSkull(mobj_t* actor, angle_t angle)
 }
 
 
-//
-// A_PainAttack
-// Spawn a lost soul and launch it at the target
-// 
+/* */
+/* A_PainAttack */
+/* Spawn a lost soul and launch it at the target */
+/*  */
 void A_PainAttack(mobj_t* actor)
 {
     if (!actor->target)
@@ -1525,11 +1525,11 @@ void A_Scream(mobj_t* actor)
             break;
     }
 
-    // Check for bosses.
+    /* Check for bosses. */
     if (actor->type == MT_SPIDER
         || actor->type == MT_CYBORG)
     {
-        // full volume
+        /* full volume */
         S_StartSound(0, sound);
     }
     else
@@ -1552,28 +1552,28 @@ void A_Pain(mobj_t* actor)
 
 void A_Fall(mobj_t* actor)
 {
-    // actor is on ground, it can be walked over
+    /* actor is on ground, it can be walked over */
     actor->flags &= ~MF_SOLID;
 
-    // So change this if corpse objects
-    // are meant to be obstacles.
+    /* So change this if corpse objects */
+    /* are meant to be obstacles. */
 }
 
 
-//
-// A_Explode
-//
+/* */
+/* A_Explode */
+/* */
 void A_Explode(mobj_t* thingy)
 {
     P_RadiusAttack(thingy, thingy->target, 128);
 }
 
 
-//
-// A_BossDeath
-// Possibly trigger special effects
-// if on first boss level
-//
+/* */
+/* A_BossDeath */
+/* Possibly trigger special effects */
+/* if on first boss level */
+/* */
 void A_BossDeath(mobj_t* mo)
 {
     thinker_t* th;
@@ -1645,16 +1645,16 @@ void A_BossDeath(mobj_t* mo)
         }
     }
 
-    // make sure there is a player alive for victory
+    /* make sure there is a player alive for victory */
     for (i = 0; i < MAXPLAYERS; i++)
         if (playeringame[i] && players[i].health > 0)
             break;
 
     if (i == MAXPLAYERS)
-        return;        // no one left alive, so do not end game
+        return;        /* no one left alive, so do not end game */
 
-    // scan the remaining thinkers to see
-    // if all bosses are dead
+    /* scan the remaining thinkers to see */
+    /* if all bosses are dead */
     for (th = thinkercap.next; th != &thinkercap; th = th->next)
     {
         if (th->function.acp1 != (actionf_p1)P_MobjThinker)
@@ -1665,12 +1665,12 @@ void A_BossDeath(mobj_t* mo)
             && mo2->type == mo->type
             && mo2->health > 0)
         {
-            // other boss not dead
+            /* other boss not dead */
             return;
         }
     }
 
-    // victory!
+    /* victory! */
     if (gamemode == commercial)
     {
         if (gamemap == 7)
@@ -1767,7 +1767,7 @@ void A_BrainAwake(mobj_t* mo)
     thinker_t* thinker;
     mobj_t* m;
 
-    // find all the target spots
+    /* find all the target spots */
     numbraintargets = 0;
     braintargeton = 0;
 
@@ -1777,7 +1777,7 @@ void A_BrainAwake(mobj_t* mo)
          thinker = thinker->next)
     {
         if (thinker->function.acp1 != (actionf_p1)P_MobjThinker)
-            continue;        // not a mobj
+            continue;        /* not a mobj */
 
         m = (mobj_t*)thinker;
 
@@ -1861,11 +1861,11 @@ void A_BrainSpit(mobj_t* mo)
     if (gameskill <= sk_easy && (!easy))
         return;
 
-    // shoot a cube at current target
+    /* shoot a cube at current target */
     targ = braintargets[braintargeton];
     braintargeton = (braintargeton + 1) % numbraintargets;
 
-    // spawn brain missile
+    /* spawn brain missile */
     newmobj = P_SpawnMissile(mo, targ, MT_SPAWNSHOT);
     newmobj->target = targ;
     newmobj->reactiontime =
@@ -1875,7 +1875,7 @@ void A_BrainSpit(mobj_t* mo)
 }
 
 
-// travelling cube sound
+/* travelling cube sound */
 void A_SpawnSound(mobj_t* mo)
 {
     S_StartSound(mo, sfx_boscub);
@@ -1892,19 +1892,19 @@ void A_SpawnFly(mobj_t* mo)
     mobjtype_t type;
 
     if (--mo->reactiontime)
-        return;        // still flying
+        return;        /* still flying */
 
     targ = mo->target;
 
-    // First spawn teleport fog.
+    /* First spawn teleport fog. */
     fog = P_SpawnMobj(targ->x, targ->y, targ->z, MT_SPAWNFIRE);
     S_StartSound(fog, sfx_telept);
 
-    // Randomly select monster to spawn.
+    /* Randomly select monster to spawn. */
     r = P_Random();
 
-    // Probability distribution (kind of :),
-    // decreasing likelihood.
+    /* Probability distribution (kind of :), */
+    /* decreasing likelihood. */
     if (r < 50)
         type = MT_TROOP;
     else if (r < 90)
@@ -1932,24 +1932,24 @@ void A_SpawnFly(mobj_t* mo)
     if (P_LookForPlayers(newmobj, true))
         P_SetMobjState(newmobj, newmobj->info->seestate);
 
-    // telefrag anything in this spot
+    /* telefrag anything in this spot */
     P_TeleportMove(newmobj, newmobj->x, newmobj->y);
 
-    // remove self (i.e., cube).
+    /* remove self (i.e., cube). */
     P_RemoveMobj(mo);
 }
 
 
 void A_PlayerScream(mobj_t* mo)
 {
-    // Default death sound.
+    /* Default death sound. */
     int sound = sfx_pldeth;
 
     if ((gamemode == commercial)
         && (mo->health < -50))
     {
-        // IF THE PLAYER DIES
-        // LESS THAN -50% WITHOUT GIBBING
+        /* IF THE PLAYER DIES */
+        /* LESS THAN -50% WITHOUT GIBBING */
         sound = sfx_pdiehi;
     }
 

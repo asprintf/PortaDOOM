@@ -1,27 +1,27 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Rendering main loop and setup functions,
-//         utility functions (BSP, geometry, trigonometry).
-//        See tables.c, too.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Rendering main loop and setup functions, */
+/*         utility functions (BSP, geometry, trigonometry). */
+/*        See tables.c, too. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -36,13 +36,13 @@
 #include "r_sky.h"
 
 
-#define FIELDOFVIEW 2048 // Fineangles in the SCREENWIDTH wide window.
+#define FIELDOFVIEW 2048 /* Fineangles in the SCREENWIDTH wide window. */
 #define DISTMAP 2
 
 
 int viewangleoffset;
 
-// increment every time a check is made
+/* increment every time a check is made */
 int validcount = 1;
 
 lighttable_t* fixedcolormap;
@@ -54,7 +54,7 @@ fixed_t centerxfrac;
 fixed_t centeryfrac;
 fixed_t projection;
 
-// just for profiling purposes
+/* just for profiling purposes */
 int framecount;
 
 int sscount;
@@ -72,23 +72,23 @@ fixed_t viewsin;
 
 player_t* viewplayer;
 
-// 0 = high, 1 = low
+/* 0 = high, 1 = low */
 int detailshift;
 
-//
-// precalculated math tables
-//
+/* */
+/* precalculated math tables */
+/* */
 angle_t clipangle;
 
-// The viewangletox[viewangle + FINEANGLES/4] lookup
-// maps the visible view angles to screen X coordinates,
-// flattening the arc to a flat projection plane.
-// There will be many angles mapped to the same X. 
+/* The viewangletox[viewangle + FINEANGLES/4] lookup */
+/* maps the visible view angles to screen X coordinates, */
+/* flattening the arc to a flat projection plane. */
+/* There will be many angles mapped to the same X.  */
 int viewangletox[FINEANGLES / 2];
 
-// The xtoviewangleangle[] table maps a screen pixel
-// to the lowest viewangle that maps back to x ranges
-// from clipangle to -clipangle.
+/* The xtoviewangleangle[] table maps a screen pixel */
+/* to the lowest viewangle that maps back to x ranges */
+/* from clipangle to -clipangle. */
 angle_t xtoviewangle[SCREENWIDTH + 1];
 
 fixed_t* finecosine = &finesine[FINEANGLES / 4];
@@ -97,7 +97,7 @@ lighttable_t* scalelight[LIGHTLEVELS][MAXLIGHTSCALE];
 lighttable_t* scalelightfixed[MAXLIGHTSCALE];
 lighttable_t* zlight[LIGHTLEVELS][MAXLIGHTZ];
 
-// bumped light from gun blasts
+/* bumped light from gun blasts */
 int extralight;
 
 doom_boolean setsizeneeded;
@@ -117,11 +117,11 @@ void (*transcolfunc) (void);
 void (*spanfunc) (void);
 
 
-//
-// R_AddPointToBox
-// Expand a given bbox
-// so that it encloses a given point.
-//
+/* */
+/* R_AddPointToBox */
+/* Expand a given bbox */
+/* so that it encloses a given point. */
+/* */
 void R_AddPointToBox(int x, int y, fixed_t* box)
 {
     if (x < box[BOXLEFT])
@@ -135,12 +135,12 @@ void R_AddPointToBox(int x, int y, fixed_t* box)
 }
 
 
-//
-// R_PointOnSide
-// Traverse BSP (sub) tree,
-//  check point against partition plane.
-// Returns side 0 (front) or 1 (back).
-//
+/* */
+/* R_PointOnSide */
+/* Traverse BSP (sub) tree, */
+/*  check point against partition plane. */
+/* Returns side 0 (front) or 1 (back). */
+/* */
 int R_PointOnSide(fixed_t x, fixed_t y, node_t* node)
 {
     fixed_t dx;
@@ -166,12 +166,12 @@ int R_PointOnSide(fixed_t x, fixed_t y, node_t* node)
     dx = (x - node->x);
     dy = (y - node->y);
 
-    // Try to quickly decide by looking at sign bits.
+    /* Try to quickly decide by looking at sign bits. */
     if ((node->dy ^ node->dx ^ dx ^ dy) & 0x80000000)
     {
         if ((node->dy ^ dx) & 0x80000000)
         {
-            // (left is negative)
+            /* (left is negative) */
             return 1;
         }
         return 0;
@@ -182,10 +182,10 @@ int R_PointOnSide(fixed_t x, fixed_t y, node_t* node)
 
     if (right < left)
     {
-        // front side
+        /* front side */
         return 0;
     }
-    // back side
+    /* back side */
     return 1;
 }
 
@@ -225,12 +225,12 @@ int R_PointOnSegSide(fixed_t x, fixed_t y, seg_t* line)
     dx = (x - lx);
     dy = (y - ly);
 
-    // Try to quickly decide by looking at sign bits.
+    /* Try to quickly decide by looking at sign bits. */
     if ((ldy ^ ldx ^ dx ^ dy) & 0x80000000)
     {
         if ((ldy ^ dx) & 0x80000000)
         {
-            // (left is negative)
+            /* (left is negative) */
             return 1;
         }
         return 0;
@@ -241,22 +241,22 @@ int R_PointOnSegSide(fixed_t x, fixed_t y, seg_t* line)
 
     if (right < left)
     {
-        // front side
+        /* front side */
         return 0;
     }
-    // back side
+    /* back side */
     return 1;
 }
 
 
-//
-// R_PointToAngle
-// To get a global angle from cartesian coordinates,
-//  the coordinates are flipped until they are in
-//  the first octant of the coordinate system, then
-//  the y (<=x) is scaled and divided by x to get a
-//  tangent (slope) value which is looked up in the
-//  tantoangle[] table.
+/* */
+/* R_PointToAngle */
+/* To get a global angle from cartesian coordinates, */
+/*  the coordinates are flipped until they are in */
+/*  the first octant of the coordinate system, then */
+/*  the y (<=x) is scaled and divided by x to get a */
+/*  tangent (slope) value which is looked up in the */
+/*  tantoangle[] table. */
 
 angle_t R_PointToAngle(fixed_t x, fixed_t y)
 {
@@ -268,30 +268,30 @@ angle_t R_PointToAngle(fixed_t x, fixed_t y)
 
     if (x >= 0)
     {
-        // x >=0
+        /* x >=0 */
         if (y >= 0)
         {
-            // y>= 0
+            /* y>= 0 */
 
             if (x > y)
             {
-                // octant 0
+                /* octant 0 */
                 return tantoangle[SlopeDiv(y, x)];
             }
             else
             {
-                // octant 1
+                /* octant 1 */
                 return ANG90 - 1 - tantoangle[SlopeDiv(x, y)];
             }
         }
         else
         {
-            // y<0
+            /* y<0 */
             y = -y;
 
             if (x > y)
             {
-                // octant 8
+                /* octant 8 */
 #pragma warning(push)
 #pragma warning(disable : 4146)
                 return -tantoangle[SlopeDiv(y, x)];
@@ -299,43 +299,43 @@ angle_t R_PointToAngle(fixed_t x, fixed_t y)
             }
             else
             {
-                // octant 7
+                /* octant 7 */
                 return ANG270 + tantoangle[SlopeDiv(x, y)];
             }
         }
     }
     else
     {
-        // x<0
+        /* x<0 */
         x = -x;
 
         if (y >= 0)
         {
-            // y>= 0
+            /* y>= 0 */
             if (x > y)
             {
-                // octant 3
+                /* octant 3 */
                 return ANG180 - 1 - tantoangle[SlopeDiv(y, x)];
             }
             else
             {
-                // octant 2
+                /* octant 2 */
                 return ANG90 + tantoangle[SlopeDiv(x, y)];
             }
         }
         else
         {
-            // y<0
+            /* y<0 */
             y = -y;
 
             if (x > y)
             {
-                // octant 4
+                /* octant 4 */
                 return ANG180 + tantoangle[SlopeDiv(y, x)];
             }
             else
             {
-                // octant 5
+                /* octant 5 */
                 return ANG270 - 1 - tantoangle[SlopeDiv(x, y)];
             }
         }
@@ -373,28 +373,28 @@ fixed_t R_PointToDist(fixed_t x, fixed_t y)
 
     angle = (tantoangle[FixedDiv(dy, dx) >> DBITS] + ANG90) >> ANGLETOFINESHIFT;
 
-    // use as cosine
+    /* use as cosine */
     dist = FixedDiv(dx, finesine[angle]);
 
     return dist;
 }
 
 
-//
-// R_InitPointToAngle
-//
+/* */
+/* R_InitPointToAngle */
+/* */
 void R_InitPointToAngle(void)
 {
 }
 
 
-//
-// R_ScaleFromGlobalAngle
-// Returns the texture mapping scale
-//  for the current line (horizontal span)
-//  at the given angle.
-// rw_distance must be calculated first.
-//
+/* */
+/* R_ScaleFromGlobalAngle */
+/* Returns the texture mapping scale */
+/*  for the current line (horizontal span) */
+/*  at the given angle. */
+/* rw_distance must be calculated first. */
+/* */
 fixed_t R_ScaleFromGlobalAngle(angle_t visangle)
 {
     fixed_t scale;
@@ -408,7 +408,7 @@ fixed_t R_ScaleFromGlobalAngle(angle_t visangle)
     anglea = ANG90 + (visangle - viewangle);
     angleb = ANG90 + (visangle - rw_normalangle);
 
-    // both sines are allways positive
+    /* both sines are allways positive */
     sinea = finesine[anglea >> ANGLETOFINESHIFT];
     sineb = finesine[angleb >> ANGLETOFINESHIFT];
     num = FixedMul(projection, sineb) << detailshift;
@@ -430,17 +430,17 @@ fixed_t R_ScaleFromGlobalAngle(angle_t visangle)
 }
 
 
-//
-// R_InitTables
-//
+/* */
+/* R_InitTables */
+/* */
 void R_InitTables(void)
 {
 }
 
 
-//
-// R_InitTextureMapping
-//
+/* */
+/* R_InitTextureMapping */
+/* */
 void R_InitTextureMapping(void)
 {
     int     i;
@@ -448,12 +448,12 @@ void R_InitTextureMapping(void)
     int     t;
     fixed_t focallength;
 
-    // Use tangent table to generate viewangletox:
-    // viewangletox will give the next greatest x
-    // after the view angle.
-    //
-    // Calc focallength
-    // so FIELDOFVIEW angles covers SCREENWIDTH.
+    /* Use tangent table to generate viewangletox: */
+    /* viewangletox will give the next greatest x */
+    /* after the view angle. */
+    /* */
+    /* Calc focallength */
+    /* so FIELDOFVIEW angles covers SCREENWIDTH. */
     focallength = FixedDiv(centerxfrac,
                            finetangent[FINEANGLES / 4 + FIELDOFVIEW / 2]);
 
@@ -476,9 +476,9 @@ void R_InitTextureMapping(void)
         viewangletox[i] = t;
     }
 
-    // Scan viewangletox[] to generate xtoviewangle[]:
-    // xtoviewangle will give the smallest view angle
-    // that maps to x.        
+    /* Scan viewangletox[] to generate xtoviewangle[]: */
+    /* xtoviewangle will give the smallest view angle */
+    /* that maps to x.         */
     for (x = 0; x <= viewwidth; x++)
     {
         i = 0;
@@ -487,7 +487,7 @@ void R_InitTextureMapping(void)
         xtoviewangle[x] = (i << ANGLETOFINESHIFT) - ANG90;
     }
 
-    // Take out the fencepost cases from viewangletox.
+    /* Take out the fencepost cases from viewangletox. */
     for (i = 0; i < FINEANGLES / 2; i++)
     {
         t = FixedMul(finetangent[i], focallength);
@@ -503,11 +503,11 @@ void R_InitTextureMapping(void)
 }
 
 
-//
-// R_InitLightTables
-// Only inits the zlight table,
-// because the scalelight table changes with view size.
-//
+/* */
+/* R_InitLightTables */
+/* Only inits the zlight table, */
+/* because the scalelight table changes with view size. */
+/* */
 
 void R_InitLightTables(void)
 {
@@ -517,8 +517,8 @@ void R_InitLightTables(void)
     int startmap;
     int scale;
 
-    // Calculate the light levels to use
-    //  for each level / distance combination.
+    /* Calculate the light levels to use */
+    /*  for each level / distance combination. */
     for (i = 0; i < LIGHTLEVELS; i++)
     {
         startmap = ((LIGHTLEVELS - 1 - i) * 2) * NUMCOLORMAPS / LIGHTLEVELS;
@@ -540,12 +540,12 @@ void R_InitLightTables(void)
 }
 
 
-//
-// R_SetViewSize
-// Do not really change anything here,
-//  because it might be in the middle of a refresh.
-// The change will take effect next refresh.
-//
+/* */
+/* R_SetViewSize */
+/* Do not really change anything here, */
+/*  because it might be in the middle of a refresh. */
+/* The change will take effect next refresh. */
+/* */
 
 void R_SetViewSize(int blocks, int detail)
 {
@@ -555,9 +555,9 @@ void R_SetViewSize(int blocks, int detail)
 }
 
 
-//
-// R_ExecuteSetViewSize
-//
+/* */
+/* R_ExecuteSetViewSize */
+/* */
 void R_ExecuteSetViewSize(void)
 {
     fixed_t cosadj;
@@ -608,15 +608,15 @@ void R_ExecuteSetViewSize(void)
 
     R_InitTextureMapping();
 
-    // psprite scales
+    /* psprite scales */
     pspritescale = FRACUNIT * viewwidth / SCREENWIDTH;
     pspriteiscale = FRACUNIT * SCREENWIDTH / viewwidth;
 
-    // thing clipping
+    /* thing clipping */
     for (i = 0; i < viewwidth; i++)
         screenheightarray[i] = viewheight;
 
-    // planes
+    /* planes */
     for (i = 0; i < viewheight; i++)
     {
         dy = ((i - viewheight / 2) << FRACBITS) + FRACUNIT / 2;
@@ -630,8 +630,8 @@ void R_ExecuteSetViewSize(void)
         distscale[i] = FixedDiv(FRACUNIT, cosadj);
     }
 
-    // Calculate the light levels to use
-    //  for each level / scale combination.
+    /* Calculate the light levels to use */
+    /*  for each level / scale combination. */
     for (i = 0; i < LIGHTLEVELS; i++)
     {
         startmap = ((LIGHTLEVELS - 1 - i) * 2) * NUMCOLORMAPS / LIGHTLEVELS;
@@ -651,9 +651,9 @@ void R_ExecuteSetViewSize(void)
 }
 
 
-//
-// R_Init
-//
+/* */
+/* R_Init */
+/* */
 void R_Init(void)
 {
     R_InitData();
@@ -661,7 +661,7 @@ void R_Init(void)
     R_InitPointToAngle();
     doom_print("\nR_InitPointToAngle");
     R_InitTables();
-    // viewwidth / viewheight / detailLevel are set by the defaults
+    /* viewwidth / viewheight / detailLevel are set by the defaults */
     doom_print("\nR_InitTables");
 
     R_SetViewSize(screenblocks, detailLevel);
@@ -678,16 +678,16 @@ void R_Init(void)
 }
 
 
-//
-// R_PointInSubsector
-//
+/* */
+/* R_PointInSubsector */
+/* */
 subsector_t* R_PointInSubsector(fixed_t x, fixed_t y)
 {
     node_t* node;
     int     side;
     int     nodenum;
 
-    // single subsector is a special case
+    /* single subsector is a special case */
     if (!numnodes)
         return subsectors;
 
@@ -704,9 +704,9 @@ subsector_t* R_PointInSubsector(fixed_t x, fixed_t y)
 }
 
 
-//
-// R_SetupFrame
-//
+/* */
+/* R_SetupFrame */
+/* */
 void R_SetupFrame(player_t* player)
 {
     int i;
@@ -743,35 +743,35 @@ void R_SetupFrame(player_t* player)
 }
 
 
-//
-// R_RenderView
-//
+/* */
+/* R_RenderView */
+/* */
 void R_RenderPlayerView(player_t* player)
 {
     R_SetupFrame(player);
 
-    // Clear buffers.
+    /* Clear buffers. */
     R_ClearClipSegs();
     R_ClearDrawSegs();
     R_ClearPlanes();
     R_ClearSprites();
 
-    // check for new console commands.
+    /* check for new console commands. */
     NetUpdate();
 
-    // The head node is the last node output.
+    /* The head node is the last node output. */
     R_RenderBSPNode(numnodes - 1);
 
-    // Check for new console commands.
+    /* Check for new console commands. */
     NetUpdate();
 
     R_DrawPlanes();
 
-    // Check for new console commands.
+    /* Check for new console commands. */
     NetUpdate();
 
     R_DrawMasked();
 
-    // Check for new console commands.
+    /* Check for new console commands. */
     NetUpdate();
 }

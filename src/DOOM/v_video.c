@@ -1,27 +1,27 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Gamma correction LUT stuff.
-//        Functions to draw patches (by post) directly to screen.
-//        Functions to blit a block to the screen.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Gamma correction LUT stuff. */
+/*        Functions to draw patches (by post) directly to screen. */
+/*        Functions to blit a block to the screen. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #include "doom_config.h"
 
@@ -34,12 +34,12 @@
 #include "v_video.h"
 
 
-// Each screen is [SCREENWIDTH*SCREENHEIGHT]; 
+/* Each screen is [SCREENWIDTH*SCREENHEIGHT];  */
 byte* screens[5];
 
 int dirtybox[4];
 
-// Now where did these came from?
+/* Now where did these came from? */
 byte gammatable[5][256] =
 {
     {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
@@ -127,9 +127,9 @@ byte gammatable[5][256] =
 int usegamma;
 
 
-//
-// V_MarkRect 
-// 
+/* */
+/* V_MarkRect  */
+/*  */
 void V_MarkRect(int x, int y, int width, int height)
 {
     M_AddToBox(dirtybox, x, y);
@@ -137,9 +137,9 @@ void V_MarkRect(int x, int y, int width, int height)
 }
 
 
-//
-// V_CopyRect 
-// 
+/* */
+/* V_CopyRect  */
+/*  */
 void V_CopyRect(int srcx,
                 int srcy,
                 int srcscrn,
@@ -180,10 +180,10 @@ void V_CopyRect(int srcx,
 }
 
 
-//
-// V_DrawPatch
-// Masks a column based masked pic to the screen. 
-//
+/* */
+/* V_DrawPatch */
+/* Masks a column based masked pic to the screen.  */
+/* */
 void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
 {
     int count;
@@ -203,13 +203,13 @@ void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
         || y + SHORT(patch->height)>SCREENHEIGHT
         || (unsigned)scrn > 4)
     {
-        //doom_print("Patch at %d,%d exceeds LFB\n", x, y);
+        /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
         doom_print("Patch at ");
         doom_print(doom_itoa(x, 10));
         doom_print(",");
         doom_print(doom_itoa(y, 10));
         doom_print(" exceeds LFB\n");
-        // No I_Error abort - what is up with TNT.WAD?
+        /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;
     }
@@ -227,7 +227,7 @@ void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
     {
         column = (column_t*)((byte*)patch + LONG(patch->columnofs[col]));
 
-        // step through the posts in a column 
+        /* step through the posts in a column  */
         while (column->topdelta != 0xff)
         {
             source = (byte*)column + 3;
@@ -246,11 +246,11 @@ void V_DrawPatch(int x, int y, int scrn, patch_t* patch)
 }
 
 
-//
-// V_DrawPatchFlipped 
-// Masks a column based masked pic to the screen.
-// Flips horizontally, e.g. to mirror face.
-//
+/* */
+/* V_DrawPatchFlipped  */
+/* Masks a column based masked pic to the screen. */
+/* Flips horizontally, e.g. to mirror face. */
+/* */
 void V_DrawPatchFlipped(int x, int y, int scrn, patch_t* patch)
 {
     int count;
@@ -270,7 +270,7 @@ void V_DrawPatchFlipped(int x, int y, int scrn, patch_t* patch)
         || y + SHORT(patch->height)>SCREENHEIGHT
         || (unsigned)scrn > 4)
     {
-        //doom_print("Patch origin %d,%d exceeds LFB\n", x, y);
+        /*doom_print("Patch origin %d,%d exceeds LFB\n", x, y); */
         doom_print("Patch origin ");
         doom_print(doom_itoa(x, 10));
         doom_print(",");
@@ -292,7 +292,7 @@ void V_DrawPatchFlipped(int x, int y, int scrn, patch_t* patch)
     {
         column = (column_t*)((byte*)patch + LONG(patch->columnofs[w - 1 - col]));
 
-        // step through the posts in a column 
+        /* step through the posts in a column  */
         while (column->topdelta != 0xff)
         {
             source = (byte*)column + 3;
@@ -325,36 +325,36 @@ void V_DrawPatchRectDirect(int x, int y, int scrn, patch_t* patch, int src_x, in
     x -= SHORT(patch->leftoffset);
 #ifdef RANGECHECK 
     if (x<0
-        || x + SHORT(src_w) >SCREENWIDTH
+        || x + src_w >SCREENWIDTH
         || y<0
         || y + SHORT(patch->height)>SCREENHEIGHT
         || (unsigned)scrn > 4)
     {
-        //doom_print("Patch at %d,%d exceeds LFB\n", x, y);
+        /*doom_print("Patch at %d,%d exceeds LFB\n", x, y); */
         doom_print("Patch at ");
         doom_print(doom_itoa(x, 10));
         doom_print(",");
         doom_print(doom_itoa(y, 10));
         doom_print(" exceeds LFB\n");
-        // No I_Error abort - what is up with TNT.WAD?
+        /* No I_Error abort - what is up with TNT.WAD? */
         doom_print("V_DrawPatch: bad patch (ignored)\n");
         return;
     }
 #endif 
 
     if (!scrn)
-        V_MarkRect(x, y, SHORT(src_w), SHORT(patch->height));
+        V_MarkRect(x, y, src_w, SHORT(patch->height));
 
     col = 0;
     desttop = screens[scrn] + y * SCREENWIDTH + x;
 
-    w = SHORT(src_w);
+    w = src_w;
 
     for (; col < w; x++, col++, desttop++)
     {
         column = (column_t*)((byte*)patch + LONG(patch->columnofs[col + src_x]));
 
-        // step through the posts in a column 
+        /* step through the posts in a column  */
         while (column->topdelta != 0xff)
         {
             source = (byte*)column + 3;
@@ -373,20 +373,20 @@ void V_DrawPatchRectDirect(int x, int y, int scrn, patch_t* patch, int src_x, in
 }
 
 
-//
-// V_DrawPatchDirect
-// Draws directly to the screen on the pc. 
-//
+/* */
+/* V_DrawPatchDirect */
+/* Draws directly to the screen on the pc.  */
+/* */
 void V_DrawPatchDirect(int x, int y, int scrn, patch_t* patch)
 {
     V_DrawPatch(x, y, scrn, patch);
 }
 
 
-//
-// V_DrawBlock
-// Draw a linear block of pixels into the view buffer.
-//
+/* */
+/* V_DrawBlock */
+/* Draw a linear block of pixels into the view buffer. */
+/* */
 void V_DrawBlock(int x, int y, int scrn, int width, int height, byte* src)
 {
     byte* dest;
@@ -415,10 +415,10 @@ void V_DrawBlock(int x, int y, int scrn, int width, int height, byte* src)
 }
 
 
-//
-// V_GetBlock
-// Gets a linear block of pixels from the view buffer.
-//
+/* */
+/* V_GetBlock */
+/* Gets a linear block of pixels from the view buffer. */
+/* */
 void V_GetBlock(int x, int y, int scrn, int width, int height, byte* dest)
 {
     byte* src;
@@ -445,15 +445,15 @@ void V_GetBlock(int x, int y, int scrn, int width, int height, byte* dest)
 }
 
 
-//
-// V_Init
-// 
+/* */
+/* V_Init */
+/*  */
 void V_Init(void)
 {
     int i;
     byte* base;
 
-    // stick these in low dos memory on PCs
+    /* stick these in low dos memory on PCs */
 
     base = I_AllocLow(SCREENWIDTH * SCREENHEIGHT * 4);
 

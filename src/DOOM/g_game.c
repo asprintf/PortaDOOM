@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:  none
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION:  none */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #include "doom_config.h"
 
@@ -39,13 +39,13 @@
 #include "hu_stuff.h"
 #include "st_stuff.h"
 #include "am_map.h"
-#include "v_video.h" // Needs access to LFB.
+#include "v_video.h" /* Needs access to LFB. */
 #include "w_wad.h"
 #include "p_local.h" 
 #include "s_sound.h"
-#include "dstrings.h" // Data.
+#include "dstrings.h" /* Data. */
 #include "sounds.h"
-#include "r_data.h" // SKY handling - still the wrong place.
+#include "r_data.h" /* SKY handling - still the wrong place. */
 #include "r_sky.h"
 #include "g_game.h"
 
@@ -61,7 +61,7 @@
 #define DEMOMARKER      0x80
 
 
-// Prototypes
+/* Prototypes */
 doom_boolean G_CheckDemoStatus(void);
 void G_ReadDemoTiccmd(ticcmd_t* cmd);
 void G_WriteDemoTiccmd(ticcmd_t* cmd);
@@ -87,27 +87,27 @@ int gameepisode;
 int gamemap;
 
 doom_boolean paused;
-doom_boolean sendpause; // send a pause event next tic 
-doom_boolean sendsave; // send a save event next tic 
-doom_boolean usergame; // ok to save / end game 
+doom_boolean sendpause; /* send a pause event next tic  */
+doom_boolean sendsave; /* send a save event next tic  */
+doom_boolean usergame; /* ok to save / end game  */
 
-doom_boolean timingdemo; // if true, exit with report on completion 
-doom_boolean nodrawers; // for comparative timing purposes 
-doom_boolean noblit; // for comparative timing purposes 
-int starttime; // for comparative timing purposes           
+doom_boolean timingdemo; /* if true, exit with report on completion  */
+doom_boolean nodrawers; /* for comparative timing purposes  */
+doom_boolean noblit; /* for comparative timing purposes  */
+int starttime; /* for comparative timing purposes            */
 
 doom_boolean viewactive;
 
-doom_boolean deathmatch; // only if started as net death 
-doom_boolean netgame; // only true if packets are broadcast 
+doom_boolean deathmatch; /* only if started as net death  */
+doom_boolean netgame; /* only true if packets are broadcast  */
 doom_boolean playeringame[MAXPLAYERS];
 player_t players[MAXPLAYERS];
 
-int consoleplayer; // player taking events and displaying 
-int displayplayer; // view being displayed 
+int consoleplayer; /* player taking events and displaying  */
+int displayplayer; /* view being displayed  */
 int gametic;
-int levelstarttic; // gametic at level start 
-int totalkills, totalitems, totalsecret; // for intermission 
+int levelstarttic; /* gametic at level start  */
+int totalkills, totalitems, totalsecret; /* for intermission  */
 
 char demoname[32];
 doom_boolean demorecording;
@@ -116,19 +116,19 @@ doom_boolean netdemo;
 byte* demobuffer;
 byte* demo_p;
 byte* demoend;
-doom_boolean singledemo; // quit after playing a demo from cmdline 
+doom_boolean singledemo; /* quit after playing a demo from cmdline  */
 
-doom_boolean precache = true; // if true, load all graphics at start 
+doom_boolean precache = true; /* if true, load all graphics at start  */
 
-wbstartstruct_t wminfo; // parms for world map / intermission 
+wbstartstruct_t wminfo; /* parms for world map / intermission  */
 
 short consistancy[MAXPLAYERS][BACKUPTICS];
 
 byte* savebuffer;
 
-// 
-// controls (have defaults) 
-// 
+/*  */
+/* controls (have defaults)  */
+/*  */
 int key_right;
 int key_left;
 
@@ -153,15 +153,15 @@ int joybspeed;
 
 fixed_t forwardmove[2] = { 0x19, 0x32 };
 fixed_t sidemove[2] = { 0x18, 0x28 };
-fixed_t angleturn[3] = { 640, 1280, 320 }; // + slow turn 
+fixed_t angleturn[3] = { 640, 1280, 320 }; /* + slow turn  */
 
 doom_boolean gamekeydown[NUMKEYS];
-int turnheld; // for accelerative turning 
+int turnheld; /* for accelerative turning  */
 
 doom_boolean mousearray[4];
-doom_boolean* mousebuttons = &mousearray[1]; // allow [-1]
+doom_boolean* mousebuttons = &mousearray[1]; /* allow [-1] */
 
-// mouse values are used once 
+/* mouse values are used once  */
 int mousex;
 int mousey;
 
@@ -172,11 +172,11 @@ int dclicktime2;
 int dclickstate2;
 int dclicks2;
 
-// joystick values are repeated 
+/* joystick values are repeated  */
 int joyxmove;
 int joyymove;
 doom_boolean joyarray[5];
-doom_boolean* joybuttons = &joyarray[1]; // allow [-1] 
+doom_boolean* joybuttons = &joyarray[1]; /* allow [-1]  */
 
 int savegameslot;
 char savedescription[32];
@@ -184,9 +184,9 @@ char savedescription[32];
 mobj_t* bodyque[BODYQUESIZE];
 int bodyqueslot;
 
-void* statcopy; // for statistics driver
+void* statcopy; /* for statistics driver */
 
-// DOOM Par Times
+/* DOOM Par Times */
 int pars[4][10] =
 {
     {0},
@@ -195,13 +195,13 @@ int pars[4][10] =
     {0,90,45,90,150,90,90,165,30,135}
 };
 
-// DOOM II Par Times
+/* DOOM II Par Times */
 int cpars[32] =
 {
-    30,90,120,120,90,150,120,120,270,90,        //  1-10
-    210,150,150,150,210,150,420,150,210,150,    // 11-20
-    240,150,180,150,150,300,330,420,300,180,    // 21-30
-    120,30                                      // 31-32
+    30,90,120,120,90,150,120,120,270,90,        /*  1-10 */
+    210,150,150,150,210,150,420,150,210,150,    /* 11-20 */
+    240,150,180,150,150,300,330,420,300,180,    /* 21-30 */
+    120,30                                      /* 31-32 */
 };
 
 doom_boolean secretexit;
@@ -219,7 +219,7 @@ extern gamestate_t wipegamestate;
 extern char* pagename;
 extern doom_boolean setsizeneeded;
 
-// The sky texture to be used instead of the F_SKY1 dummy.
+/* The sky texture to be used instead of the F_SKY1 dummy. */
 extern int skytexture;
 
 
@@ -235,12 +235,12 @@ int G_CmdChecksum(ticcmd_t* cmd)
 }
 
 
-//
-// G_BuildTiccmd
-// Builds a ticcmd from all of the available inputs
-// or reads it from the demo buffer. 
-// If recording a demo, write it out 
-// 
+/* */
+/* G_BuildTiccmd */
+/* Builds a ticcmd from all of the available inputs */
+/* or reads it from the demo buffer.  */
+/* If recording a demo, write it out  */
+/*  */
 void G_BuildTiccmd(ticcmd_t* cmd)
 {
     int             i;
@@ -253,7 +253,7 @@ void G_BuildTiccmd(ticcmd_t* cmd)
 
     ticcmd_t* base;
 
-    base = I_BaseTiccmd();                // empty, or external driver
+    base = I_BaseTiccmd();                /* empty, or external driver */
     doom_memcpy(cmd, base, sizeof(*cmd));
 
     cmd->consistancy =
@@ -263,14 +263,16 @@ void G_BuildTiccmd(ticcmd_t* cmd)
     strafe = gamekeydown[key_strafe] || mousebuttons[mousebstrafe]
         || joybuttons[joybstrafe];
 
-    extern int always_run;
-    doom_boolean running = always_run ? (gamekeydown[key_speed] ? false : true) : (gamekeydown[key_speed] ? true : false);
-    speed = running || joybuttons[joybspeed];
+    {
+        extern int always_run;
+        doom_boolean running = always_run ? (gamekeydown[key_speed] ? false : true) : (gamekeydown[key_speed] ? true : false);
+        speed = running || joybuttons[joybspeed];
+    }
 
     forward = side = 0;
 
-    // use two stage accelerative turning
-    // on the keyboard and joystick
+    /* use two stage accelerative turning */
+    /* on the keyboard and joystick */
     if (joyxmove < 0
         || joyxmove > 0
         || gamekeydown[key_right]
@@ -280,11 +282,11 @@ void G_BuildTiccmd(ticcmd_t* cmd)
         turnheld = 0;
 
     if (turnheld < SLOWTURNTICS)
-        tspeed = 2;             // slow turn 
+        tspeed = 2;             /* slow turn  */
     else
         tspeed = speed;
 
-    // let movement keys cancel each other out
+    /* let movement keys cancel each other out */
     if (strafe)
     {
         if (gamekeydown[key_right])
@@ -330,7 +332,7 @@ void G_BuildTiccmd(ticcmd_t* cmd)
     if (gamekeydown[key_strafeleft])
         side -= sidemove[speed];
 
-    // buttons
+    /* buttons */
     cmd->chatchar = HU_dequeueChatChar();
 
     if (gamekeydown[key_fire] || mousebuttons[mousebfire]
@@ -340,11 +342,11 @@ void G_BuildTiccmd(ticcmd_t* cmd)
     if (gamekeydown[key_use] || joybuttons[joybuse])
     {
         cmd->buttons |= BT_USE;
-        // clear double clicks if hit use button 
+        /* clear double clicks if hit use button  */
         dclicks = 0;
     }
 
-    // chainsaw overrides 
+    /* chainsaw overrides  */
     for (i = 0; i < NUMWEAPONS - 1; i++)
         if (gamekeydown['1' + i])
         {
@@ -353,11 +355,11 @@ void G_BuildTiccmd(ticcmd_t* cmd)
             break;
         }
 
-    // mouse
+    /* mouse */
     if (mousebuttons[mousebforward])
         forward += forwardmove[speed];
 
-    // forward double click
+    /* forward double click */
     if (mousebuttons[mousebforward] != dclickstate && dclicktime > 1)
     {
         dclickstate = mousebuttons[mousebforward];
@@ -381,7 +383,7 @@ void G_BuildTiccmd(ticcmd_t* cmd)
         }
     }
 
-    // strafe double click
+    /* strafe double click */
     bstrafe =
         mousebuttons[mousebstrafe]
         || joybuttons[joybstrafe];
@@ -429,7 +431,7 @@ void G_BuildTiccmd(ticcmd_t* cmd)
     cmd->forwardmove += forward;
     cmd->sidemove += side;
 
-    // special buttons
+    /* special buttons */
     if (sendpause)
     {
         sendpause = false;
@@ -444,22 +446,22 @@ void G_BuildTiccmd(ticcmd_t* cmd)
 }
 
 
-//
-// G_DoLoadLevel 
-//
+/* */
+/* G_DoLoadLevel  */
+/* */
 void G_DoLoadLevel(void)
 {
     int i;
 
-    // Set the sky map.
-    // First thing, we have a dummy sky texture name,
-    //  a flat. The data is in the WAD only because
-    //  we look for an actual index, instead of simply
-    //  setting one.
+    /* Set the sky map. */
+    /* First thing, we have a dummy sky texture name, */
+    /*  a flat. The data is in the WAD only because */
+    /*  we look for an actual index, instead of simply */
+    /*  setting one. */
     skyflatnum = R_FlatNumForName(SKYFLATNAME);
 
-    // DOOM determines the sky texture to be used
-    // depending on the current episode, and the game version.
+    /* DOOM determines the sky texture to be used */
+    /* depending on the current episode, and the game version. */
     if ((gamemode == commercial)
         || (gamemode == pack_tnt)
         || (gamemode == pack_plut))
@@ -472,10 +474,10 @@ void G_DoLoadLevel(void)
                 skytexture = R_TextureNumForName("SKY2");
     }
 
-    levelstarttic = gametic;        // for time calculation
+    levelstarttic = gametic;        /* for time calculation */
 
     if (wipegamestate == GS_LEVEL)
-        wipegamestate = -1;             // force a wipe 
+        wipegamestate = -1;             /* force a wipe  */
 
     gamestate = GS_LEVEL;
 
@@ -487,12 +489,12 @@ void G_DoLoadLevel(void)
     }
 
     P_SetupLevel(gameepisode, gamemap, 0, gameskill);
-    displayplayer = consoleplayer;                // view the guy you are playing    
+    displayplayer = consoleplayer;                /* view the guy you are playing     */
     starttime = I_GetTime();
     gameaction = ga_nothing;
     Z_CheckHeap();
 
-    // clear cmd building stuff
+    /* clear cmd building stuff */
     doom_memset(gamekeydown, 0, sizeof(gamekeydown));
     joyxmove = joyymove = 0;
     mousex = mousey = 0;
@@ -502,17 +504,17 @@ void G_DoLoadLevel(void)
 }
 
 
-//
-// G_Responder  
-// Get info needed to make ticcmd_ts for the players.
-// 
+/* */
+/* G_Responder   */
+/* Get info needed to make ticcmd_ts for the players. */
+/*  */
 doom_boolean G_Responder(event_t* ev)
 {
-    // allow spy mode changes even during the demo
+    /* allow spy mode changes even during the demo */
     if (gamestate == GS_LEVEL && ev->type == ev_keydown
         && ev->data1 == KEY_F12 && (singledemo || !deathmatch))
     {
-        // spy mode 
+        /* spy mode  */
         do
         {
             displayplayer++;
@@ -522,7 +524,7 @@ doom_boolean G_Responder(event_t* ev)
         return true;
     }
 
-    // any other key pops up menu if in demos
+    /* any other key pops up menu if in demos */
     if (gameaction == ga_nothing && !singledemo &&
         (demoplayback || gamestate == GS_DEMOSCREEN)
         )
@@ -547,17 +549,17 @@ doom_boolean G_Responder(event_t* ev)
         }
 #endif 
         if (HU_Responder(ev))
-            return true;        // chat ate the event 
+            return true;        /* chat ate the event  */
         if (ST_Responder(ev))
-            return true;        // status window ate it 
+            return true;        /* status window ate it  */
         if (AM_Responder(ev))
-            return true;        // automap ate it 
+            return true;        /* automap ate it  */
     }
 
     if (gamestate == GS_FINALE)
     {
         if (F_Responder(ev))
-            return true;        // finale ate the event 
+            return true;        /* finale ate the event  */
     }
 
     switch (ev->type)
@@ -570,12 +572,12 @@ doom_boolean G_Responder(event_t* ev)
             }
             if (ev->data1 < NUMKEYS)
                 gamekeydown[ev->data1] = true;
-            return true;    // eat key down events 
+            return true;    /* eat key down events  */
 
         case ev_keyup:
             if (ev->data1 < NUMKEYS)
                 gamekeydown[ev->data1] = false;
-            return false;   // always let key up events filter down 
+            return false;   /* always let key up events filter down  */
 
         case ev_mouse:
             mousebuttons[0] = ev->data1 & 1;
@@ -583,7 +585,7 @@ doom_boolean G_Responder(event_t* ev)
             mousebuttons[2] = ev->data1 & 4;
             mousex = ev->data2 * (mouseSensitivity + 5) / 10;
             mousey = ev->data3 * (mouseSensitivity + 5) / 10;
-            return true;    // eat events 
+            return true;    /* eat events  */
 
         case ev_joystick:
             joybuttons[0] = ev->data1 & 1;
@@ -592,7 +594,7 @@ doom_boolean G_Responder(event_t* ev)
             joybuttons[3] = ev->data1 & 8;
             joyxmove = ev->data2;
             joyymove = ev->data3;
-            return true;    // eat events 
+            return true;    /* eat events  */
 
         default:
             break;
@@ -603,22 +605,22 @@ doom_boolean G_Responder(event_t* ev)
 
 
 
-//
-// G_Ticker
-// Make ticcmd_ts for the players.
-//
+/* */
+/* G_Ticker */
+/* Make ticcmd_ts for the players. */
+/* */
 void G_Ticker(void)
 {
     int         i;
     int         buf;
     ticcmd_t*   cmd;
 
-    // do player reborns if needed
+    /* do player reborns if needed */
     for (i = 0; i < MAXPLAYERS; i++)
         if (playeringame[i] && players[i].playerstate == PST_REBORN)
             G_DoReborn(i);
 
-    // do things to change the game state
+    /* do things to change the game state */
     while (gameaction != ga_nothing)
     {
         switch (gameaction)
@@ -656,8 +658,8 @@ void G_Ticker(void)
         }
     }
 
-    // get commands, check consistancy,
-    // and build new consistancy check
+    /* get commands, check consistancy, */
+    /* and build new consistancy check */
     buf = (gametic / ticdup) % BACKUPTICS;
 
     for (i = 0; i < MAXPLAYERS; i++)
@@ -673,13 +675,13 @@ void G_Ticker(void)
             if (demorecording)
                 G_WriteDemoTiccmd(cmd);
 
-            // check for turbo cheats
+            /* check for turbo cheats */
             if (cmd->forwardmove > TURBOTHRESHOLD
                 && !(gametic & 31) && ((gametic >> 5) & 3) == i)
             {
                 static char turbomessage[80];
                 extern char* player_names[4];
-                //doom_sprintf(turbomessage, "%s is turbo!", player_names[i]);
+                /*doom_sprintf(turbomessage, "%s is turbo!", player_names[i]); */
                 doom_strcpy(turbomessage, player_names[i]);
                 doom_concat(turbomessage, " is turbo!");
                 players[consoleplayer].message = turbomessage;
@@ -690,8 +692,8 @@ void G_Ticker(void)
                 if (gametic > BACKUPTICS
                     && consistancy[i][buf] != cmd->consistancy)
                 {
-                    //I_Error("Error: consistency failure (%i should be %i)",
-                    //        cmd->consistancy, consistancy[i][buf]);
+                    /*I_Error("Error: consistency failure (%i should be %i)", */
+                    /*        cmd->consistancy, consistancy[i][buf]); */
                     
                     doom_strcpy(error_buf, "Error: consistency failure (");
                     doom_concat(error_buf, doom_itoa(cmd->consistancy, 10));
@@ -708,7 +710,7 @@ void G_Ticker(void)
         }
     }
 
-    // check for special buttons
+    /* check for special buttons */
     for (i = 0; i < MAXPLAYERS; i++)
     {
         if (playeringame[i])
@@ -737,7 +739,7 @@ void G_Ticker(void)
         }
     }
 
-    // do main actions
+    /* do main actions */
     switch (gamestate)
     {
         case GS_LEVEL:
@@ -762,32 +764,32 @@ void G_Ticker(void)
 }
 
 
-//
-// PLAYER STRUCTURE FUNCTIONS
-// also see P_SpawnPlayer in P_Things
-//
+/* */
+/* PLAYER STRUCTURE FUNCTIONS */
+/* also see P_SpawnPlayer in P_Things */
+/* */
 
-//
-// G_InitPlayer 
-// Called at the start.
-// Called by the game initialization functions.
-//
+/* */
+/* G_InitPlayer  */
+/* Called at the start. */
+/* Called by the game initialization functions. */
+/* */
 void G_InitPlayer(int player)
 {
     player_t* p;
 
-    // set up the saved info         
+    /* set up the saved info          */
     p = &players[player];
 
-    // clear everything else to defaults 
+    /* clear everything else to defaults  */
     G_PlayerReborn(player);
 }
 
 
-//
-// G_PlayerFinishLevel
-// Can when a player completes a level.
-//
+/* */
+/* G_PlayerFinishLevel */
+/* Can when a player completes a level. */
+/* */
 void G_PlayerFinishLevel(int player)
 {
     player_t* p;
@@ -796,19 +798,19 @@ void G_PlayerFinishLevel(int player)
 
     doom_memset(p->powers, 0, sizeof(p->powers));
     doom_memset(p->cards, 0, sizeof(p->cards));
-    p->mo->flags &= ~MF_SHADOW; // cancel invisibility 
-    p->extralight = 0; // cancel gun flashes 
-    p->fixedcolormap = 0; // cancel ir gogles 
-    p->damagecount = 0; // no palette changes 
+    p->mo->flags &= ~MF_SHADOW; /* cancel invisibility  */
+    p->extralight = 0; /* cancel gun flashes  */
+    p->fixedcolormap = 0; /* cancel ir gogles  */
+    p->damagecount = 0; /* no palette changes  */
     p->bonuscount = 0;
 }
 
 
-//
-// G_PlayerReborn
-// Called after a player dies 
-// almost everything is cleared and initialized 
-//
+/* */
+/* G_PlayerReborn */
+/* Called after a player dies  */
+/* almost everything is cleared and initialized  */
+/* */
 void G_PlayerReborn(int player)
 {
     player_t* p;
@@ -831,7 +833,7 @@ void G_PlayerReborn(int player)
     players[player].itemcount = itemcount;
     players[player].secretcount = secretcount;
 
-    p->usedown = p->attackdown = true; // don't do anything immediately 
+    p->usedown = p->attackdown = true; /* don't do anything immediately  */
     p->playerstate = PST_LIVE;
     p->health = MAXHEALTH;
     p->readyweapon = p->pendingweapon = wp_pistol;
@@ -843,12 +845,12 @@ void G_PlayerReborn(int player)
         p->maxammo[i] = maxammo[i];
 }
 
-//
-// G_CheckSpot  
-// Returns false if the player cannot be respawned
-// at the given mapthing_t spot  
-// because something is occupying it 
-//
+/* */
+/* G_CheckSpot   */
+/* Returns false if the player cannot be respawned */
+/* at the given mapthing_t spot   */
+/* because something is occupying it  */
+/* */
 
 doom_boolean G_CheckSpot(int playernum, mapthing_t* mthing)
 {
@@ -861,7 +863,7 @@ doom_boolean G_CheckSpot(int playernum, mapthing_t* mthing)
 
     if (!players[playernum].mo)
     {
-        // first spawn of level, before corpses
+        /* first spawn of level, before corpses */
         for (i = 0; i < playernum; i++)
             if (players[i].mo->x == mthing->x << FRACBITS
                 && players[i].mo->y == mthing->y << FRACBITS)
@@ -875,13 +877,13 @@ doom_boolean G_CheckSpot(int playernum, mapthing_t* mthing)
     if (!P_CheckPosition(players[playernum].mo, x, y))
         return false;
 
-    // flush an old corpse if needed 
+    /* flush an old corpse if needed  */
     if (bodyqueslot >= BODYQUESIZE)
         P_RemoveMobj(bodyque[bodyqueslot % BODYQUESIZE]);
     bodyque[bodyqueslot % BODYQUESIZE] = players[playernum].mo;
     bodyqueslot++;
 
-    // spawn a teleport fog 
+    /* spawn a teleport fog  */
     ss = R_PointInSubsector(x, y);
     an = (ANG45 * (mthing->angle / 45)) >> ANGLETOFINESHIFT;
 
@@ -890,17 +892,17 @@ doom_boolean G_CheckSpot(int playernum, mapthing_t* mthing)
                      , MT_TFOG);
 
     if (players[consoleplayer].viewz != 1)
-        S_StartSound(mo, sfx_telept);        // don't start sound on first frame 
+        S_StartSound(mo, sfx_telept);        /* don't start sound on first frame  */
 
     return true;
 }
 
 
-//
-// G_DeathMatchSpawnPlayer 
-// Spawns a player at one of the random death match spots 
-// called at level load and each death 
-//
+/* */
+/* G_DeathMatchSpawnPlayer  */
+/* Spawns a player at one of the random death match spots  */
+/* called at level load and each death  */
+/* */
 void G_DeathMatchSpawnPlayer(int playernum)
 {
     int i, j;
@@ -909,7 +911,7 @@ void G_DeathMatchSpawnPlayer(int playernum)
     selections = (int)(deathmatch_p - deathmatchstarts);
     if (selections < 4)
     {
-        //I_Error("Error: Only %i deathmatch spots, 4 required", selections);
+        /*I_Error("Error: Only %i deathmatch spots, 4 required", selections); */
         
         doom_strcpy(error_buf, "Error: Only ");
         doom_concat(error_buf, doom_itoa(selections, 10));
@@ -928,30 +930,30 @@ void G_DeathMatchSpawnPlayer(int playernum)
         }
     }
 
-    // no good spot, so the player will probably get stuck 
+    /* no good spot, so the player will probably get stuck  */
     P_SpawnPlayer(&playerstarts[playernum]);
 }
 
-//
-// G_DoReborn 
-// 
+/* */
+/* G_DoReborn  */
+/*  */
 void G_DoReborn(int playernum)
 {
     int i;
 
     if (!netgame)
     {
-        // reload the level from scratch
+        /* reload the level from scratch */
         gameaction = ga_loadlevel;
     }
     else
     {
-        // respawn at the start
+        /* respawn at the start */
 
-        // first dissasociate the corpse 
+        /* first dissasociate the corpse  */
         players[playernum].mo->player = 0;
 
-        // spawn at random spot if in death match 
+        /* spawn at random spot if in death match  */
         if (deathmatch)
         {
             G_DeathMatchSpawnPlayer(playernum);
@@ -964,17 +966,17 @@ void G_DoReborn(int playernum)
             return;
         }
 
-        // try to spawn at one of the other players spots 
+        /* try to spawn at one of the other players spots  */
         for (i = 0; i < MAXPLAYERS; i++)
         {
             if (G_CheckSpot(playernum, &playerstarts[i]))
             {
-                playerstarts[i].type = playernum + 1;        // fake as other player 
+                playerstarts[i].type = playernum + 1;        /* fake as other player  */
                 P_SpawnPlayer(&playerstarts[i]);
-                playerstarts[i].type = i + 1;                // restore 
+                playerstarts[i].type = i + 1;                /* restore  */
                 return;
             }
-            // he's going to be inside something.  Too bad.
+            /* he's going to be inside something.  Too bad. */
         }
         P_SpawnPlayer(&playerstarts[playernum]);
     }
@@ -987,19 +989,19 @@ void G_ScreenShot(void)
 }
 
 
-//
-// G_DoCompleted 
-//
+/* */
+/* G_DoCompleted  */
+/* */
 void G_ExitLevel(void)
 {
     secretexit = false;
     gameaction = ga_completed;
 }
 
-// Here's for the german edition.
+/* Here's for the german edition. */
 void G_SecretExitLevel(void)
 {
-    // IF NO WOLF3D LEVELS, NO SECRET EXIT!
+    /* IF NO WOLF3D LEVELS, NO SECRET EXIT! */
     if ((gamemode == commercial)
         && (W_CheckNumForName("map31") < 0))
         secretexit = false;
@@ -1016,7 +1018,7 @@ void G_DoCompleted(void)
 
     for (i = 0; i < MAXPLAYERS; i++)
         if (playeringame[i])
-            G_PlayerFinishLevel(i);        // take away cards and stuff 
+            G_PlayerFinishLevel(i);        /* take away cards and stuff  */
 
     if (automapactive)
         AM_Stop();
@@ -1036,7 +1038,7 @@ void G_DoCompleted(void)
     if ((gamemap == 8)
         && (gamemode != commercial))
     {
-        // victory 
+        /* victory  */
         gameaction = ga_victory;
         return;
     }
@@ -1044,7 +1046,7 @@ void G_DoCompleted(void)
     if ((gamemap == 9)
         && (gamemode != commercial))
     {
-        // exit secret level 
+        /* exit secret level  */
         for (i = 0; i < MAXPLAYERS; i++)
             players[i].didsecret = true;
     }
@@ -1054,7 +1056,7 @@ void G_DoCompleted(void)
     wminfo.epsd = gameepisode - 1;
     wminfo.last = gamemap - 1;
 
-    // wminfo.next is 0 biased, unlike gamemap
+    /* wminfo.next is 0 biased, unlike gamemap */
     if (gamemode == commercial)
     {
         if (secretexit)
@@ -1074,10 +1076,10 @@ void G_DoCompleted(void)
     else
     {
         if (secretexit)
-            wminfo.next = 8;         // go to secret level 
+            wminfo.next = 8;         /* go to secret level  */
         else if (gamemap == 9)
         {
-            // returning from secret level 
+            /* returning from secret level  */
             switch (gameepisode)
             {
                 case 1:
@@ -1095,7 +1097,7 @@ void G_DoCompleted(void)
             }
         }
         else
-            wminfo.next = gamemap;          // go to next level 
+            wminfo.next = gamemap;          /* go to next level  */
     }
 
     wminfo.maxkills = totalkills;
@@ -1130,9 +1132,9 @@ void G_DoCompleted(void)
 }
 
 
-//
-// G_WorldDone 
-//
+/* */
+/* G_WorldDone  */
+/* */
 void G_WorldDone(void)
 {
     gameaction = ga_worlddone;
@@ -1169,10 +1171,10 @@ void G_DoWorldDone(void)
 
 
 
-//
-// G_InitFromSavegame
-// Can be called by the startup code or the menu task. 
-//
+/* */
+/* G_InitFromSavegame */
+/* Can be called by the startup code or the menu task.  */
+/* */
 
 void G_LoadGame(char* name)
 {
@@ -1193,13 +1195,13 @@ void G_DoLoadGame(void)
     length = M_ReadFile(savename, &savebuffer);
     save_p = savebuffer + SAVESTRINGSIZE;
 
-    // skip the description field 
+    /* skip the description field  */
     doom_memset(vcheck, 0, sizeof(vcheck));
-    //doom_sprintf(vcheck, "version %i", VERSION);
+    /*doom_sprintf(vcheck, "version %i", VERSION); */
     doom_strcpy(vcheck, "version ");
     doom_concat(vcheck, doom_itoa(VERSION, 10));
     if (doom_strcmp((const char*)save_p, (const char*)vcheck))
-        return;                                // bad version 
+        return;                                /* bad version  */
     save_p += VERSIONSIZE;
 
     gameskill = *save_p++;
@@ -1208,16 +1210,16 @@ void G_DoLoadGame(void)
     for (i = 0; i < MAXPLAYERS; i++)
         playeringame[i] = *save_p++;
 
-    // load a base level 
+    /* load a base level  */
     G_InitNew(gameskill, gameepisode, gamemap);
 
-    // get the times 
+    /* get the times  */
     a = *save_p++;
     b = *save_p++;
     c = *save_p++;
     leveltime = (a << 16) + (b << 8) + c;
 
-    // dearchive all the modifications
+    /* dearchive all the modifications */
     P_UnArchivePlayers();
     P_UnArchiveWorld();
     P_UnArchiveThinkers();
@@ -1226,22 +1228,22 @@ void G_DoLoadGame(void)
     if (*save_p != 0x1d)
         I_Error("Error: Bad savegame");
 
-    // done 
+    /* done  */
     Z_Free(savebuffer);
 
     if (setsizeneeded)
         R_ExecuteSetViewSize();
 
-    // draw the pattern into the back screen
+    /* draw the pattern into the back screen */
     R_FillBackScreen();
 }
 
 
-//
-// G_SaveGame
-// Called by the menu task.
-// Description is a 24 byte text string 
-//
+/* */
+/* G_SaveGame */
+/* Called by the menu task. */
+/* Description is a 24 byte text string  */
+/* */
 void G_SaveGame(int slot, char* description)
 {
     savegameslot = slot;
@@ -1263,7 +1265,7 @@ void G_DoSaveGame(void)
     else
 #endif
     {
-        //doom_sprintf(name, SAVEGAMENAME"%d.dsg", savegameslot);
+        /*doom_sprintf(name, SAVEGAMENAME"%d.dsg", savegameslot); */
         doom_strcpy(name, SAVEGAMENAME);
         doom_concat(name, doom_itoa(savegameslot, 10));
         doom_concat(name, ".dsg");
@@ -1275,7 +1277,7 @@ void G_DoSaveGame(void)
     doom_memcpy(save_p, description, SAVESTRINGSIZE);
     save_p += SAVESTRINGSIZE;
     doom_memset(name2, 0, sizeof(name2));
-    //doom_sprintf(name2, "version %i", VERSION);
+    /*doom_sprintf(name2, "version %i", VERSION); */
     doom_strcpy(name2, "version ");
     doom_concat(name2, doom_itoa(VERSION, 10));
     doom_memcpy(save_p, name2, VERSIONSIZE);
@@ -1295,7 +1297,7 @@ void G_DoSaveGame(void)
     P_ArchiveThinkers();
     P_ArchiveSpecials();
 
-    *save_p++ = 0x1d;                // consistancy marker 
+    *save_p++ = 0x1d;                /* consistancy marker  */
 
     length = (int)(save_p - savebuffer);
     if (length > SAVEGAMESIZE)
@@ -1306,16 +1308,16 @@ void G_DoSaveGame(void)
 
     players[consoleplayer].message = GGSAVED;
 
-    // draw the pattern into the back screen
+    /* draw the pattern into the back screen */
     R_FillBackScreen();
 }
 
 
-//
-// G_InitNew
-// Can be called by the startup code or the menu task,
-// consoleplayer, displayplayer, playeringame[] should be set. 
-//
+/* */
+/* G_InitNew */
+/* Can be called by the startup code or the menu task, */
+/* consoleplayer, displayplayer, playeringame[] should be set.  */
+/* */
 
 void G_DeferedInitNew(skill_t skill, int episode, int map)
 {
@@ -1356,9 +1358,9 @@ void G_InitNew(skill_t skill, int episode, int map)
         skill = sk_nightmare;
 
 
-    // This was quite messy with SPECIAL and commented parts.
-    // Supposedly hacks to make the latest edition work.
-    // It might not work properly.
+    /* This was quite messy with SPECIAL and commented parts. */
+    /* Supposedly hacks to make the latest edition work. */
+    /* It might not work properly. */
     if (episode < 1)
         episode = 1;
 
@@ -1370,7 +1372,7 @@ void G_InitNew(skill_t skill, int episode, int map)
     else if (gamemode == shareware)
     {
         if (episode > 1)
-            episode = 1;        // only start episode 1 on shareware
+            episode = 1;        /* only start episode 1 on shareware */
     }
     else
     {
@@ -1412,11 +1414,11 @@ void G_InitNew(skill_t skill, int episode, int map)
     }
 
 
-    // force players to be initialized upon first level load         
+    /* force players to be initialized upon first level load          */
     for (i = 0; i < MAXPLAYERS; i++)
         players[i].playerstate = PST_REBORN;
 
-    usergame = true;                // will be set false if a demo 
+    usergame = true;                /* will be set false if a demo  */
     paused = false;
     demoplayback = false;
     automapactive = false;
@@ -1427,7 +1429,7 @@ void G_InitNew(skill_t skill, int episode, int map)
 
     viewactive = true;
 
-    // set the sky map for the episode
+    /* set the sky map for the episode */
     if (gamemode == commercial)
     {
         skytexture = R_TextureNumForName("SKY3");
@@ -1449,7 +1451,7 @@ void G_InitNew(skill_t skill, int episode, int map)
             case 3:
                 skytexture = R_TextureNumForName("SKY3");
                 break;
-            case 4:        // Special Edition sky
+            case 4:        /* Special Edition sky */
                 skytexture = R_TextureNumForName("SKY4");
                 break;
         }
@@ -1458,15 +1460,15 @@ void G_InitNew(skill_t skill, int episode, int map)
 }
 
 
-//
-// DEMO RECORDING 
-// 
+/* */
+/* DEMO RECORDING  */
+/*  */
 
 void G_ReadDemoTiccmd(ticcmd_t* cmd)
 {
     if (*demo_p == DEMOMARKER)
     {
-        // end of demo data stream 
+        /* end of demo data stream  */
         G_CheckDemoStatus();
         return;
     }
@@ -1479,7 +1481,7 @@ void G_ReadDemoTiccmd(ticcmd_t* cmd)
 
 void G_WriteDemoTiccmd(ticcmd_t* cmd)
 {
-    if (gamekeydown['q'])           // press q to end demo recording 
+    if (gamekeydown['q'])           /* press q to end demo recording  */
         G_CheckDemoStatus();
     *demo_p++ = cmd->forwardmove;
     *demo_p++ = cmd->sidemove;
@@ -1488,18 +1490,18 @@ void G_WriteDemoTiccmd(ticcmd_t* cmd)
     demo_p -= 4;
     if (demo_p > demoend - 16)
     {
-        // no more space 
+        /* no more space  */
         G_CheckDemoStatus();
         return;
     }
 
-    G_ReadDemoTiccmd(cmd);         // make SURE it is exactly the same 
+    G_ReadDemoTiccmd(cmd);         /* make SURE it is exactly the same  */
 }
 
 
-//
-// G_RecordDemo 
-// 
+/* */
+/* G_RecordDemo  */
+/*  */
 void G_RecordDemo(char* name)
 {
     int i;
@@ -1540,9 +1542,9 @@ void G_BeginRecording(void)
 }
 
 
-//
-// G_PlayDemo 
-//
+/* */
+/* G_PlayDemo  */
+/* */
 
 
 void G_DeferedPlayDemo(char* name)
@@ -1555,14 +1557,15 @@ void G_DoPlayDemo(void)
 {
     skill_t skill;
     int     i, episode, map;
+    byte demo_version;
 
     gameaction = ga_nothing;
     demobuffer = demo_p = W_CacheLumpName(defdemoname, PU_STATIC);
-    byte demo_version = *demo_p++;
+    demo_version = *demo_p++;
     if (demo_version != VERSION &&
-        demo_version != 109) // Demos seem to run fine with version 109
+        demo_version != 109) /* Demos seem to run fine with version 109 */
     {
-        //doom_print("Demo is from a different game version! Demo Verson = %i, this version = %i\n", (int)demo_version, VERSION);
+        /*doom_print("Demo is from a different game version! Demo Verson = %i, this version = %i\n", (int)demo_version, VERSION); */
         doom_print("Demo is from a different game version! Demo Verson = ");
         doom_print(doom_itoa((int)demo_version, 10));
         doom_print(", this version = ");
@@ -1589,7 +1592,7 @@ void G_DoPlayDemo(void)
         netdemo = true;
     }
 
-    // don't spend a lot of time in loadlevel 
+    /* don't spend a lot of time in loadlevel  */
     precache = false;
     G_InitNew(skill, episode, map);
     precache = true;
@@ -1598,9 +1601,9 @@ void G_DoPlayDemo(void)
     demoplayback = true;
 }
 
-//
-// G_TimeDemo 
-//
+/* */
+/* G_TimeDemo  */
+/* */
 void G_TimeDemo(char* name)
 {
     nodrawers = M_CheckParm("-nodraw");
@@ -1630,8 +1633,8 @@ doom_boolean G_CheckDemoStatus(void)
     if (timingdemo)
     {
         endtime = I_GetTime();
-        //I_Error("Error: timed %i gametics in %i realtics", gametic
-        //        , endtime - starttime);
+        /*I_Error("Error: timed %i gametics in %i realtics", gametic */
+        /*        , endtime - starttime); */
         
         doom_strcpy(error_buf, "Error: timed ");
         doom_concat(error_buf, doom_itoa(gametic, 10));
@@ -1666,7 +1669,7 @@ doom_boolean G_CheckDemoStatus(void)
         M_WriteFile(demoname, demobuffer, (int)(demo_p - demobuffer));
         Z_Free(demobuffer);
         demorecording = false;
-        //I_Error("Error: Demo %s recorded", demoname);
+        /*I_Error("Error: Demo %s recorded", demoname); */
         
         doom_strcpy(error_buf, "Error: Demo ");
         doom_concat(error_buf, demoname);

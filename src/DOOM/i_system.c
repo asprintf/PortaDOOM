@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -63,10 +63,10 @@ byte* I_ZoneBase(int* size)
 }
 
 
-//
-// I_GetTime
-// returns time in 1/70th second tics
-//
+/* */
+/* I_GetTime */
+/* returns time in 1/70th second tics */
+/* */
 int I_GetTime(void)
 {
     int sec, usec;
@@ -81,18 +81,18 @@ int I_GetTime(void)
 }
 
 
-//
-// I_Init
-//
+/* */
+/* I_Init */
+/* */
 void I_Init(void)
 {
     I_InitSound();
 }
 
 
-//
-// I_Quit
-//
+/* */
+/* I_Quit */
+/* */
 void I_Quit(void)
 {
     D_QuitNetGame();
@@ -106,7 +106,7 @@ void I_Quit(void)
 
 void I_WaitVBL(int count)
 {
-#if 0 // [pd] Never sleep in main thread
+#if 0 /* [pd] Never sleep in main thread */
 #ifdef SGI
     sginap(1);
 #else
@@ -140,16 +140,16 @@ byte* I_AllocLow(int length)
 }
 
 
-//
-// I_Error
-//
+/* */
+/* I_Error */
+/* */
 void I_Error(char* error)
 {
-    // Message first.
+    /* Message first. */
     if (error) doom_print(error);
     doom_print("\n");
 
-    // Shutdown. Here might be other errors.
+    /* Shutdown. Here might be other errors. */
     if (demorecording)
         G_CheckDemoStatus();
 

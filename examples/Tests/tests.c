@@ -1,4 +1,4 @@
-#if defined(DOOM_EXAMPLE_USE_SINGLE_HEADER) // Use the PureDOOM.h single header
+#if defined(DOOM_EXAMPLE_USE_SINGLE_HEADER) /* Use the PureDOOM.h single header */
 #define DOOM_IMPLEMENTATION
 #include "../../PureDOOM.h"
 #else
@@ -14,11 +14,11 @@
 #include <Windows.h>
 #endif
 
-// Very simple unit test. We run it for 175 frames,
-// then we compare the frame buffer with our test frame buffer to see if they match.
+/* Very simple unit test. We run it for 175 frames, */
+/* then we compare the frame buffer with our test frame buffer to see if they match. */
 
 #define FRAMEBUFFER_SIZE (320 * 200 * 4)
-//#define GEN_FRAME_TEST_DATA
+/*#define GEN_FRAME_TEST_DATA */
 
 void doom_exit_override(int code)
 {
@@ -29,15 +29,17 @@ void doom_exit_override(int code)
 int main(int argc, char** argv)
 {
     FILE* f;
+    int i;
+    char buf[260];
+    const unsigned char* fb;
+    void* test_fb;
 
     printf("Arguments: ");
-    for (int i = 0; i < argc; ++i) printf("%s ", argv[i]);
+    for (i = 0; i < argc; ++i) printf("%s ", argv[i]);
     printf("\n");
 #if !defined(WIN32)
-    char buf[260];
     printf("Work dir: %s\n", getcwd(buf, 260));
 #else
-    char buf[260];
     GetCurrentDirectory(260, buf);
     printf("Work dir: %s\n", buf);
 #endif
@@ -46,10 +48,10 @@ int main(int argc, char** argv)
     doom_init(argc, argv, 0);
     printf("Doom initialized\n");
 
-    //int duration = 35 * 2; // 2 seconds
-    //while (duration--) 
+    /*int duration = 35 * 2; // 2 seconds */
+    /*while (duration--)  */
     doom_force_update();
-    const unsigned char* fb = doom_get_framebuffer(4);
+    fb = doom_get_framebuffer(4);
     printf("Frames rendered\n");
 
 #if defined(GEN_FRAME_TEST_DATA)
@@ -65,7 +67,7 @@ int main(int argc, char** argv)
         return 80002;
     }
 
-    void* test_fb = malloc(FRAMEBUFFER_SIZE);
+    test_fb = malloc(FRAMEBUFFER_SIZE);
     if (!test_fb)
     {
         printf("ERROR: Out of memory\n");

@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION: Door animation code (opening/closing)
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: Door animation code (opening/closing) */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -27,19 +27,19 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "s_sound.h"
-#include "doomstat.h" // State.
-#include "r_state.h" // State.
-#include "dstrings.h" // Data.
-#include "sounds.h" // Data.
+#include "doomstat.h" /* State. */
+#include "r_state.h" /* State. */
+#include "dstrings.h" /* Data. */
+#include "sounds.h" /* Data. */
 
 
-//
-// VERTICAL DOORS
-//
+/* */
+/* VERTICAL DOORS */
+/* */
 
-//
-// T_VerticalDoor
-//
+/* */
+/* T_VerticalDoor */
+/* */
 void T_VerticalDoor(vldoor_t* door)
 {
     result_e res;
@@ -47,19 +47,19 @@ void T_VerticalDoor(vldoor_t* door)
     switch (door->direction)
     {
         case 0:
-            // WAITING
+            /* WAITING */
             if (!--door->topcountdown)
             {
                 switch (door->type)
                 {
                     case blazeRaise:
-                        door->direction = -1; // time to go back down
+                        door->direction = -1; /* time to go back down */
                         S_StartSound((mobj_t*)&door->sector->soundorg,
                                      sfx_bdcls);
                         break;
 
                     case door_normal:
-                        door->direction = -1; // time to go back down
+                        door->direction = -1; /* time to go back down */
                         S_StartSound((mobj_t*)&door->sector->soundorg,
                                      sfx_dorcls);
                         break;
@@ -77,7 +77,7 @@ void T_VerticalDoor(vldoor_t* door)
             break;
 
         case 2:
-            //  INITIAL WAIT
+            /*  INITIAL WAIT */
             if (!--door->topcountdown)
             {
                 switch (door->type)
@@ -96,7 +96,7 @@ void T_VerticalDoor(vldoor_t* door)
             break;
 
         case -1:
-            // DOWN
+            /* DOWN */
             res = T_MovePlane(door->sector,
                               door->speed,
                               door->sector->floorheight,
@@ -108,7 +108,7 @@ void T_VerticalDoor(vldoor_t* door)
                     case blazeRaise:
                     case blazeClose:
                         door->sector->specialdata = 0;
-                        P_RemoveThinker(&door->thinker);  // unlink and free
+                        P_RemoveThinker(&door->thinker);  /* unlink and free */
                         S_StartSound((mobj_t*)&door->sector->soundorg,
                                      sfx_bdcls);
                         break;
@@ -116,7 +116,7 @@ void T_VerticalDoor(vldoor_t* door)
                     case door_normal:
                     case door_close:
                         door->sector->specialdata = 0;
-                        P_RemoveThinker(&door->thinker);  // unlink and free
+                        P_RemoveThinker(&door->thinker);  /* unlink and free */
                         break;
 
                     case close30ThenOpen:
@@ -133,7 +133,7 @@ void T_VerticalDoor(vldoor_t* door)
                 switch (door->type)
                 {
                     case blazeClose:
-                    case door_close:                // DO NOT GO BACK UP!
+                    case door_close:                /* DO NOT GO BACK UP! */
                         break;
 
                     default:
@@ -146,7 +146,7 @@ void T_VerticalDoor(vldoor_t* door)
             break;
 
         case 1:
-            // UP
+            /* UP */
             res = T_MovePlane(door->sector,
                               door->speed,
                               door->topheight,
@@ -158,7 +158,7 @@ void T_VerticalDoor(vldoor_t* door)
                 {
                     case blazeRaise:
                     case door_normal:
-                        door->direction = 0; // wait at top
+                        door->direction = 0; /* wait at top */
                         door->topcountdown = door->topwait;
                         break;
 
@@ -166,7 +166,7 @@ void T_VerticalDoor(vldoor_t* door)
                     case blazeOpen:
                     case door_open:
                         door->sector->specialdata = 0;
-                        P_RemoveThinker(&door->thinker);  // unlink and free
+                        P_RemoveThinker(&door->thinker);  /* unlink and free */
                         break;
 
                     default:
@@ -178,10 +178,10 @@ void T_VerticalDoor(vldoor_t* door)
 }
 
 
-//
-// EV_DoLockedDoor
-// Move a locked door up/down
-//
+/* */
+/* EV_DoLockedDoor */
+/* Move a locked door up/down */
+/* */
 int EV_DoLockedDoor(line_t* line, vldoor_e type, mobj_t* thing)
 {
     player_t* p;
@@ -193,7 +193,7 @@ int EV_DoLockedDoor(line_t* line, vldoor_e type, mobj_t* thing)
 
     switch (line->special)
     {
-        case 99:        // Blue Lock
+        case 99:        /* Blue Lock */
         case 133:
             if (!p)
                 return 0;
@@ -205,7 +205,7 @@ int EV_DoLockedDoor(line_t* line, vldoor_e type, mobj_t* thing)
             }
             break;
 
-        case 134: // Red Lock
+        case 134: /* Red Lock */
         case 135:
             if (!p)
                 return 0;
@@ -217,7 +217,7 @@ int EV_DoLockedDoor(line_t* line, vldoor_e type, mobj_t* thing)
             }
             break;
 
-        case 136:        // Yellow Lock
+        case 136:        /* Yellow Lock */
         case 137:
             if (!p)
                 return 0;
@@ -251,7 +251,7 @@ int EV_DoDoor(line_t* line, vldoor_e type)
             continue;
 
 
-        // new door thinker
+        /* new door thinker */
         rtn = 1;
         door = Z_Malloc(sizeof(*door), PU_LEVSPEC, 0);
         P_AddThinker(&door->thinker);
@@ -319,9 +319,9 @@ int EV_DoDoor(line_t* line, vldoor_e type)
 }
 
 
-//
-// EV_VerticalDoor : open a door manually, no tag value
-//
+/* */
+/* EV_VerticalDoor : open a door manually, no tag value */
+/* */
 void EV_VerticalDoor(line_t* line, mobj_t* thing)
 {
     player_t* player;
@@ -330,14 +330,14 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
     vldoor_t* door;
     int side;
 
-    side = 0; // only front sides can be used
+    side = 0; /* only front sides can be used */
 
-    // Check for locks
+    /* Check for locks */
     player = thing->player;
 
     switch (line->special)
     {
-        case 26: // Blue Lock
+        case 26: /* Blue Lock */
         case 32:
             if (!player)
                 return;
@@ -350,7 +350,7 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
             }
             break;
 
-        case 27: // Yellow Lock
+        case 27: /* Yellow Lock */
         case 34:
             if (!player)
                 return;
@@ -364,7 +364,7 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
             }
             break;
 
-        case 28: // Red Lock
+        case 28: /* Red Lock */
         case 33:
             if (!player)
                 return;
@@ -378,7 +378,7 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
             break;
     }
 
-    // if the sector has an active thinker, use it
+    /* if the sector has an active thinker, use it */
     sec = sides[line->sidenum[side ^ 1]].sector;
     secnum = (int)(sec - sectors);
 
@@ -387,44 +387,44 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
         door = sec->specialdata;
         switch (line->special)
         {
-            case        1: // ONLY FOR "RAISE" DOORS, NOT "OPEN"s
+            case        1: /* ONLY FOR "RAISE" DOORS, NOT "OPEN"s */
             case        26:
             case        27:
             case        28:
             case        117:
                 if (door->direction == -1)
-                    door->direction = 1;        // go back up
+                    door->direction = 1;        /* go back up */
                 else
                 {
                     if (!thing->player)
-                        return;                // JDC: bad guys never close doors
+                        return;                /* JDC: bad guys never close doors */
 
-                    door->direction = -1;        // start going down immediately
+                    door->direction = -1;        /* start going down immediately */
                 }
                 return;
         }
     }
 
-    // for proper sound
+    /* for proper sound */
     switch (line->special)
     {
-        case 117:        // BLAZING DOOR RAISE
-        case 118:        // BLAZING DOOR OPEN
+        case 117:        /* BLAZING DOOR RAISE */
+        case 118:        /* BLAZING DOOR OPEN */
             S_StartSound((mobj_t*)&sec->soundorg, sfx_bdopn);
             break;
 
-        case 1:        // NORMAL DOOR SOUND
+        case 1:        /* NORMAL DOOR SOUND */
         case 31:
             S_StartSound((mobj_t*)&sec->soundorg, sfx_doropn);
             break;
 
-        default:        // LOCKED DOOR SOUND
+        default:        /* LOCKED DOOR SOUND */
             S_StartSound((mobj_t*)&sec->soundorg, sfx_doropn);
             break;
     }
 
 
-    // new door thinker
+    /* new door thinker */
     door = Z_Malloc(sizeof(*door), PU_LEVSPEC, 0);
     P_AddThinker(&door->thinker);
     sec->specialdata = door;
@@ -451,26 +451,26 @@ void EV_VerticalDoor(line_t* line, mobj_t* thing)
             line->special = 0;
             break;
 
-        case 117:        // blazing door raise
+        case 117:        /* blazing door raise */
             door->type = blazeRaise;
             door->speed = VDOORSPEED * 4;
             break;
-        case 118:        // blazing door open
+        case 118:        /* blazing door open */
             door->type = blazeOpen;
             line->special = 0;
             door->speed = VDOORSPEED * 4;
             break;
     }
 
-    // find the top and bottom of the movement range
+    /* find the top and bottom of the movement range */
     door->topheight = P_FindLowestCeilingSurrounding(sec);
     door->topheight -= 4 * FRACUNIT;
 }
 
 
-//
-// Spawn a door that closes after 30 seconds
-//
+/* */
+/* Spawn a door that closes after 30 seconds */
+/* */
 void P_SpawnDoorCloseIn30(sector_t* sec)
 {
     vldoor_t* door;
@@ -491,9 +491,9 @@ void P_SpawnDoorCloseIn30(sector_t* sec)
 }
 
 
-//
-// Spawn a door that opens after 5 minutes
-//
+/* */
+/* Spawn a door that opens after 5 minutes */
+/* */
 void P_SpawnDoorRaiseIn5Mins(sector_t* sec, int secnum)
 {
     vldoor_t* door;

@@ -1,27 +1,27 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
-//#define I_NET_ENABLED
+/*#define I_NET_ENABLED */
 
 #if defined(I_NET_ENABLED)
 #define _CRT_SECURE_NO_WARNINGS
@@ -56,8 +56,8 @@
 #include "i_net.h"
 
 
-// For some odd reason...
-#if !defined(DOOM_APPLE) // It doesn't complain on Win32? O_o
+/* For some odd reason... */
+#if !defined(DOOM_APPLE) /* It doesn't complain on Win32? O_o */
 #define ntohl(x) \
         ((unsigned long int)((((unsigned long int)(x) & 0x000000ffU) << 24) | \
                              (((unsigned long int)(x) & 0x0000ff00U) <<  8) | \
@@ -73,9 +73,9 @@
 #endif
 
 
-//
-// NETWORKING
-//
+/* */
+/* NETWORKING */
+/* */
 
 int DOOMPORT = (IPPORT_USERRESERVED + 0x1d);
 int DOOMPORT_SEND = (IPPORT_USERRESERVED + 0x1e);
@@ -95,19 +95,19 @@ void NetSend(void);
 doom_boolean NetListen(void);
 
 
-//
-// UDPsocket
-//
+/* */
+/* UDPsocket */
+/* */
 #if defined(I_NET_ENABLED)
 SOCKET UDPsocket(void)
 {
     SOCKET s;
 
-    // allocate a socket
+    /* allocate a socket */
     s = socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (s < 0)
     {
-        //I_Error("Error: can't create socket: %s", strerror(errno));
+        /*I_Error("Error: can't create socket: %s", strerror(errno)); */
         
         doom_strcpy(error_buf, "Error: can't create socket: ");
         doom_concat(error_buf, strerror(errno));
@@ -119,9 +119,9 @@ SOCKET UDPsocket(void)
 #endif
 
 
-//
-// BindToLocalPort
-//
+/* */
+/* BindToLocalPort */
+/* */
 #if defined(I_NET_ENABLED)
 void BindToLocalPort(SOCKET s, int port)
 {
@@ -136,7 +136,7 @@ void BindToLocalPort(SOCKET s, int port)
     v = bind(s, (void*)&address, sizeof(address));
     if (v == -1)
     {
-        //I_Error("Error: BindToPort: bind: %s", strerror(errno));
+        /*I_Error("Error: BindToPort: bind: %s", strerror(errno)); */
         
         doom_strcpy(error_buf, "Error: BindToPort: bind: ");
         doom_concat(error_buf, strerror(errno));
@@ -146,16 +146,16 @@ void BindToLocalPort(SOCKET s, int port)
 #endif
 
 
-//
-// PacketSend
-//
+/* */
+/* PacketSend */
+/* */
 void PacketSend(void)
 {
 #if defined(I_NET_ENABLED)
     int c;
     doomdata_t sw;
 
-    // byte swap
+    /* byte swap */
     sw.checksum = htonl(netbuffer->checksum);
     sw.player = netbuffer->player;
     sw.retransmitfrom = netbuffer->retransmitfrom;
@@ -171,7 +171,7 @@ void PacketSend(void)
         sw.cmds[c].buttons = netbuffer->cmds[c].buttons;
     }
 
-    //doom_print ("sending %i\n",gametic);                
+    /*doom_print ("sending %i\n",gametic);                 */
     c = sendto(sendsocket, (const char*)&sw, doomcom->datalength
                , 0, (void*)&sendaddress[doomcom->remotenode]
                , sizeof(sendaddress[doomcom->remotenode]));
@@ -179,9 +179,9 @@ void PacketSend(void)
 }
 
 
-//
-// PacketGet
-//
+/* */
+/* PacketGet */
+/* */
 void PacketGet(void)
 {
 #if defined(I_NET_ENABLED)
@@ -204,7 +204,7 @@ void PacketGet(void)
         int r = WSAGetLastError();
         if (r != WSAEWOULDBLOCK)
         {
-            //I_Error("Error: GetPacket: %i", r);
+            /*I_Error("Error: GetPacket: %i", r); */
             
             doom_strcpy(error_buf, "Error: GetPacket: ");
             doom_concat(error_buf, doom_itoa(r, 10));
@@ -213,14 +213,14 @@ void PacketGet(void)
 #else
         if (errno != EWOULDBLOCK)
         {
-            //I_Error("Error: GetPacket: %s", strerror(errno));
+            /*I_Error("Error: GetPacket: %s", strerror(errno)); */
             
             doom_strcpy(error_buf, "Error: GetPacket: ");
             doom_concat(error_buf, strerror(errno));
             I_Error(error_buf);
         }
 #endif
-        doomcom->remotenode = -1;                // no packet
+        doomcom->remotenode = -1;                /* no packet */
         return;
     }
 
@@ -228,7 +228,7 @@ void PacketGet(void)
         static int first = 1;
         if (first)
         {
-            //doom_print("len=%d:p=[0x%x 0x%x] \n", c, *(int*)&sw, *((int*)&sw + 1));
+            /*doom_print("len=%d:p=[0x%x 0x%x] \n", c, *(int*)&sw, *((int*)&sw + 1)); */
             doom_print("len=");
             doom_print(doom_itoa(c, 10));
             doom_print(":p=[0x");
@@ -240,22 +240,22 @@ void PacketGet(void)
         first = 0;
     }
 
-    // find remote node number
+    /* find remote node number */
     for (i = 0; i < doomcom->numnodes; i++)
         if (fromaddress.sin_addr.s_addr == sendaddress[i].sin_addr.s_addr)
             break;
 
     if (i == doomcom->numnodes)
     {
-        // packet is not from one of the players (new game broadcast)
-        doomcom->remotenode = -1; // no packet
+        /* packet is not from one of the players (new game broadcast) */
+        doomcom->remotenode = -1; /* no packet */
         return;
     }
 
-    doomcom->remotenode = i; // good packet from a game player
+    doomcom->remotenode = i; /* good packet from a game player */
     doomcom->datalength = c;
 
-    // byte swap
+    /* byte swap */
     netbuffer->checksum = ntohl(sw.checksum);
     netbuffer->player = sw.player;
     netbuffer->retransmitfrom = sw.retransmitfrom;
@@ -279,14 +279,14 @@ int GetLocalAddress(void)
 {
 #if defined(I_NET_ENABLED)
     char hostname[1024];
-    struct hostent* hostentry; // host information entry
+    struct hostent* hostentry; /* host information entry */
     int v;
 
-    // get local address
+    /* get local address */
     v = gethostname(hostname, sizeof(hostname));
     if (v == -1)
     {
-        //I_Error("Error: GetLocalAddress : gethostname: errno %d", errno);
+        /*I_Error("Error: GetLocalAddress : gethostname: errno %d", errno); */
         
         doom_strcpy(error_buf, "Error: GetLocalAddress : gethostname: errno ");
         doom_concat(error_buf, strerror(errno));
@@ -306,9 +306,9 @@ int GetLocalAddress(void)
 }
 
 
-//
-// I_InitNetwork
-//
+/* */
+/* I_InitNetwork */
+/* */
 void I_InitNetwork(void)
 {
 #if defined(I_NET_ENABLED)
@@ -323,12 +323,12 @@ void I_InitNetwork(void)
 #endif
     int i;
     int p;
-    struct hostent* hostentry;        // host information entry
+    struct hostent* hostentry;        /* host information entry */
 
     doomcom = doom_malloc(sizeof(*doomcom));
     doom_memset(doomcom, 0, sizeof(*doomcom));
 
-    // set up for network
+    /* set up for network */
     i = M_CheckParm("-dup");
     if (i && i < myargc - 1)
     {
@@ -350,7 +350,7 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT = doom_atoi(myargv[p + 1]);
-        //doom_print("using alternate port %i\n", DOOMPORT);
+        /*doom_print("using alternate port %i\n", DOOMPORT); */
         doom_print("using alternate port ");
         doom_print(doom_itoa(DOOMPORT, 10));
         doom_print("\n");
@@ -360,18 +360,18 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT_SEND = doom_atoi(myargv[p + 1]);
-        //doom_print("using alternate send port %i\n", DOOMPORT_SEND);
+        /*doom_print("using alternate send port %i\n", DOOMPORT_SEND); */
         doom_print("using alternate send port ");
         doom_print(doom_itoa(DOOMPORT_SEND, 10));
         doom_print("\n");
     }
 
-    // parse network game options,
-    //  -net <consoleplayer> <host> <host> ...
+    /* parse network game options, */
+    /*  -net <consoleplayer> <host> <host> ... */
     i = M_CheckParm("-net");
     if (!i)
     {
-        // single player game
+        /* single player game */
         netgame = false;
         doomcom->id = DOOMCOM_ID;
         doomcom->numplayers = doomcom->numnodes = 1;
@@ -385,10 +385,10 @@ void I_InitNetwork(void)
     netget = PacketGet;
     netgame = true;
 
-    // parse player number and host list
+    /* parse player number and host list */
     doomcom->consoleplayer = myargv[i + 1][0] - '1';
 
-    doomcom->numnodes = 1;        // this node for sure
+    doomcom->numnodes = 1;        /* this node for sure */
 
     i++;
     while (++i < myargc && myargv[i][0] != '-')
@@ -405,7 +405,7 @@ void I_InitNetwork(void)
             hostentry = gethostbyname(myargv[i]);
             if (!hostentry)
             {
-                //I_Error("Error: gethostbyname: couldn't find %s", myargv[i]);
+                /*I_Error("Error: gethostbyname: couldn't find %s", myargv[i]); */
                 
                 doom_strcpy(error_buf, "Error: gethostbyname: couldn't find ");
                 doom_concat(error_buf, myargv[i]);
@@ -420,7 +420,7 @@ void I_InitNetwork(void)
     doomcom->id = DOOMCOM_ID;
     doomcom->numplayers = doomcom->numnodes;
 
-    // build message to receive
+    /* build message to receive */
     insocket = UDPsocket();
     BindToLocalPort(insocket, htons(DOOMPORT));
 #if defined(DOOM_WIN32)
@@ -447,7 +447,7 @@ void I_NetCmd(void)
     }
     else
     {
-        //I_Error("Error: Bad net cmd: %i\n", doomcom->command);
+        /*I_Error("Error: Bad net cmd: %i\n", doomcom->command); */
         
         doom_strcpy(error_buf, "Error: Bad net cmd: ");
         doom_concat(error_buf, doom_itoa(doomcom->command, 10));

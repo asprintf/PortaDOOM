@@ -204,7 +204,8 @@ char* doom_getenv_impl(const char* var) { return 0; }
 void doom_memset(void* ptr, int value, int num)
 {
     unsigned char* p = ptr;
-    for (int i = 0; i < num; ++i, ++p)
+    int i;
+    for (i = 0; i < num; ++i, ++p)
     {
         *p = (unsigned char)value;
     }
@@ -215,8 +216,9 @@ void* doom_memcpy(void* destination, const void* source, int num)
 {
     unsigned char* dst = destination;
     const unsigned char* src = source;
+    int i;
 
-    for (int i = 0; i < num; ++i, ++dst, ++src)
+    for (i = 0; i < num; ++i, ++dst, ++src)
     {
         *dst = *src;
     }
@@ -239,7 +241,7 @@ char* doom_concat(char* dst, const char* src)
     dst += doom_strlen(dst);
 
     while (*src) *dst++ = *src++;
-    *dst = *src; // \0
+    *dst = *src; /* \0 */
 
     return ret;
 }
@@ -250,7 +252,7 @@ char* doom_strcpy(char* dst, const char* src)
     char* ret = dst;
 
     while (*src) *dst++ = *src++;
-    *dst = *src; // \0
+    *dst = *src; /* \0 */
 
     return ret;
 }
@@ -388,33 +390,35 @@ const char* doom_itoa(int k, int radix)
         return itoa_buf;
     }
 
-    int idx = k < 0 ? 1 : 0;
-    int j = i;
-    while (j)
     {
-        j /= radix;
-        idx++;
-    }
-    itoa_buf[idx] = '\0';
-
-    if (radix == 10)
-    {
-        while (i)
+        int idx = k < 0 ? 1 : 0;
+        int j = i;
+        while (j)
         {
-            itoa_buf[--idx] = '0' + (i % 10);
-            i /= 10;
+            j /= radix;
+            idx++;
         }
-    }
-    else
-    {
-        while (i)
+        itoa_buf[idx] = '\0';
+
+        if (radix == 10)
         {
-            int k = (i & 0xF);
-            if (k >= 10)
-                itoa_buf[--idx] = 'A' + ((i & 0xF) - 10);
-            else
-                itoa_buf[--idx] = '0' + (i & 0xF);
-            i >>= 4;
+            while (i)
+            {
+                itoa_buf[--idx] = '0' + (i % 10);
+                i /= 10;
+            }
+        }
+        else
+        {
+            while (i)
+            {
+                int k = (i & 0xF);
+                if (k >= 10)
+                    itoa_buf[--idx] = 'A' + ((i & 0xF) - 10);
+                else
+                    itoa_buf[--idx] = '0' + (i & 0xF);
+                i >>= 4;
+            }
         }
     }
 
@@ -435,7 +439,7 @@ const char* doom_ctoa(char c)
 const char* doom_ptoa(void* p)
 {
     int idx = 0;
-    unsigned long long i = (unsigned long long)p;
+    unsigned long i = (unsigned long)p;
 
     itoa_buf[idx++] = '0';
     itoa_buf[idx++] = 'x';
@@ -463,7 +467,8 @@ int doom_fprint(void* handle, const char* str)
 
 static default_t* get_default(const char* name)
 {
-    for (int i = 0; i < numdefaults; ++i)
+    int i;
+    for (i = 0; i < numdefaults; ++i)
     {
         if (doom_strcmp(defaults[i].name, name) == 0) return &defaults[i];
     }
@@ -474,8 +479,8 @@ static default_t* get_default(const char* name)
 void doom_set_resolution(int width, int height)
 {
     if (width <= 0 || height <= 0) return;
-    // SCREENWIDTH = width;
-    // SCREENHEIGHT = height;
+    /* SCREENWIDTH = width; */
+    /* SCREENHEIGHT = height; */
 }
 
 
@@ -601,15 +606,14 @@ void doom_force_update(void)
 const unsigned char* doom_get_framebuffer(int channels)
 {
     int i, len;
-
-    doom_memcpy(screen_buffer, screens[0], SCREENWIDTH * SCREENHEIGHT);
-
     extern doom_boolean menuactive;
     extern gamestate_t gamestate; 
     extern doom_boolean automapactive;
     extern int crosshair;
 
-    // Draw crosshair
+    doom_memcpy(screen_buffer, screens[0], SCREENWIDTH * SCREENHEIGHT);
+
+    /* Draw crosshair */
     if (crosshair && 
         !menuactive &&
         gamestate == GS_LEVEL &&
@@ -700,9 +704,9 @@ void doom_key_up(doom_key_t key)
 
 void doom_button_down(doom_button_t button)
 {
+    event_t event;
     button_states[button] = 1;
 
-    event_t event;
     event.type = ev_mouse;
     event.data1 =
         (button_states[0]) |
@@ -715,9 +719,9 @@ void doom_button_down(doom_button_t button)
 
 void doom_button_up(doom_button_t button)
 {
+    event_t event;
     button_states[button] = 0;
 
-    event_t event;
     event.type = ev_mouse;
     event.data1 =
         (button_states[0]) |

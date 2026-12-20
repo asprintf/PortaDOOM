@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:  none
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION:  none */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -40,19 +40,19 @@
 
 #define S_MAX_VOLUME 127
 
-// when to clip out sounds
-// Does not fit the large outdoor areas.
+/* when to clip out sounds */
+/* Does not fit the large outdoor areas. */
 #define S_CLIPPING_DIST (1200*0x10000)
 
-// Distance tp origin when sounds should be maxed out.
-// This should relate to movement clipping resolution
-// (see BLOCKMAP handling).
-// Originally: (200*0x10000).
+/* Distance tp origin when sounds should be maxed out. */
+/* This should relate to movement clipping resolution */
+/* (see BLOCKMAP handling). */
+/* Originally: (200*0x10000). */
 #define S_CLOSE_DIST (160*0x10000)
 
 #define S_ATTENUATOR ((S_CLIPPING_DIST-S_CLOSE_DIST)>>FRACBITS)
 
-// Adjustable by menu.
+/* Adjustable by menu. */
 #define NORM_VOLUME snd_MaxVolume
 
 #define NORM_PITCH 128
@@ -62,126 +62,126 @@
 #define S_PITCH_PERTURB 1
 #define S_STEREO_SWING (96*0x10000)
 
-// percent attenuation from front to back
+/* percent attenuation from front to back */
 #define S_IFRACVOL 30
 
 #define NA 0
 #define S_NUMCHANNELS 2
 
 
-// Current music/sfx card - index useless
-//  w/o a reference LUT in a sound module.
+/* Current music/sfx card - index useless */
+/*  w/o a reference LUT in a sound module. */
 extern int snd_MusicDevice;
 extern int snd_SfxDevice;
-// Config file? Same disclaimer as above.
+/* Config file? Same disclaimer as above. */
 extern int snd_DesiredMusicDevice;
 extern int snd_DesiredSfxDevice;
 
 
 typedef struct
 {
-    // sound information (if null, channel avail.)
+    /* sound information (if null, channel avail.) */
     sfxinfo_t* sfxinfo;
 
-    // origin of sound
+    /* origin of sound */
     void* origin;
 
-    // handle of the sound being played
+    /* handle of the sound being played */
     int handle;
 } channel_t;
 
 
-// the set of channels available
+/* the set of channels available */
 static channel_t* channels_s_sound;
 
-// whether songs are mus_paused
+/* whether songs are mus_paused */
 static doom_boolean mus_paused;
 
-// music currently being played
+/* music currently being played */
 static musicinfo_t* mus_playing_s_sound = 0;
 
 static int nextcleanup;
 
 
-// These are not used, but should be (menu).
-// Maximum volume of a sound effect.
-// Internal default is max out of 0-15.
+/* These are not used, but should be (menu). */
+/* Maximum volume of a sound effect. */
+/* Internal default is max out of 0-15. */
 int snd_SfxVolume = 15;
 
-// Maximum volume of music. Useless so far.
+/* Maximum volume of music. Useless so far. */
 int snd_MusicVolume = 15;
 
-// following is set
-//  by the defaults code in M_misc:
-// number of channels available
+/* following is set */
+/*  by the defaults code in M_misc: */
+/* number of channels available */
 int numChannels;
 
 
-//
-// Prototypes
-//
+/* */
+/* Prototypes */
+/* */
 int S_getChannel(void* origin, sfxinfo_t* sfxinfo);
 int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, int* pitch);
 void S_StopChannel(int cnum);
 
 
-//
-// Initializes sound stuff, including volume
-// Sets channels, SFX and music volume,
-//  allocates channel buffer, sets S_sfx lookup.
-//
+/* */
+/* Initializes sound stuff, including volume */
+/* Sets channels, SFX and music volume, */
+/*  allocates channel buffer, sets S_sfx lookup. */
+/* */
 void S_Init(int sfxVolume, int musicVolume)
 {
     int i;
 
-    //doom_print("S_Init: default sfx volume %d\n", sfxVolume);
+    /*doom_print("S_Init: default sfx volume %d\n", sfxVolume); */
     doom_print("S_Init: default sfx volume ");
     doom_print(doom_itoa(sfxVolume, 10));
     doom_print("\n");
 
-    // Whatever these did with DMX, these are rather dummies now.
+    /* Whatever these did with DMX, these are rather dummies now. */
     I_SetChannels();
 
     S_SetSfxVolume(sfxVolume);
-    // No music with Linux - another dummy.
+    /* No music with Linux - another dummy. */
     S_SetMusicVolume(musicVolume);
 
-    // Allocating the internal channels for mixing
-    // (the maximum numer of sounds rendered
-    // simultaneously) within zone memory.
+    /* Allocating the internal channels for mixing */
+    /* (the maximum numer of sounds rendered */
+    /* simultaneously) within zone memory. */
     channels_s_sound =
         (channel_t*)Z_Malloc(numChannels * sizeof(channel_t), PU_STATIC, 0);
 
-    // Free all channels for use
+    /* Free all channels for use */
     for (i = 0; i < numChannels; i++)
         channels_s_sound[i].sfxinfo = 0;
 
-    // no sounds are playing, and they are not mus_paused
+    /* no sounds are playing, and they are not mus_paused */
     mus_paused = 0;
 
-    // Note that sounds have not been cached (yet).
+    /* Note that sounds have not been cached (yet). */
     for (i = 1; i < NUMSFX; i++)
         S_sfx[i].lumpnum = S_sfx[i].usefulness = -1;
 }
 
 
-//
-// Per level startup code.
-// Kills playing sounds at start of level,
-//  determines music if any, changes music.
-//
+/* */
+/* Per level startup code. */
+/* Kills playing sounds at start of level, */
+/*  determines music if any, changes music. */
+/* */
 void S_Start(void)
 {
     int cnum;
     int mnum;
 
-    // kill all playing sounds at start of level
-    //  (trust me - a good idea)
+    /* kill all playing sounds at start of level */
+    /*  (trust me - a good idea) */
     for (cnum = 0; cnum < numChannels; cnum++)
         if (channels_s_sound[cnum].sfxinfo)
             S_StopChannel(cnum);
 
-    // start new music for the level
+    /* start new music for the level */
     mus_paused = 0;
 
     if (gamemode == commercial)
@@ -190,17 +190,17 @@ void S_Start(void)
     {
         int spmus[] =
         {
-            // Song - Who? - Where?
+            /* Song - Who? - Where? */
 
-            mus_e3m4,        // American        e4m1
-            mus_e3m2,        // Romero        e4m2
-            mus_e3m3,        // Shawn        e4m3
-            mus_e1m5,        // American        e4m4
-            mus_e2m7,        // Tim         e4m5
-            mus_e2m4,        // Romero        e4m6
-            mus_e2m6,        // J.Anderson        e4m7 CHIRON.WAD
-            mus_e2m5,        // Shawn        e4m8
-            mus_e1m9        // Tim                e4m9
+            mus_e3m4,        /* American        e4m1 */
+            mus_e3m2,        /* Romero        e4m2 */
+            mus_e3m3,        /* Shawn        e4m3 */
+            mus_e1m5,        /* American        e4m4 */
+            mus_e2m7,        /* Tim         e4m5 */
+            mus_e2m4,        /* Romero        e4m6 */
+            mus_e2m6,        /* J.Anderson        e4m7 CHIRON.WAD */
+            mus_e2m5,        /* Shawn        e4m8 */
+            mus_e1m9        /* Tim                e4m9 */
         };
 
         if (gameepisode < 4)
@@ -209,9 +209,9 @@ void S_Start(void)
             mnum = spmus[gamemap - 1];
     }
 
-    // HACK FOR COMMERCIAL
-    //  if (commercial && mnum > mus_e3m9)        
-    //      mnum -= mus_e3m9;
+    /* HACK FOR COMMERCIAL */
+    /*  if (commercial && mnum > mus_e3m9)         */
+    /*      mnum -= mus_e3m9; */
 
     S_ChangeMusic(mnum, true);
 
@@ -230,10 +230,10 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
 
     mobj_t* origin = (mobj_t*)origin_p;
 
-    // check for bogus sound #
+    /* check for bogus sound # */
     if (sfx_id < 1 || sfx_id > NUMSFX)
     {
-        //I_Error("Error: Bad sfx #: %d", sfx_id);
+        /*I_Error("Error: Bad sfx #: %d", sfx_id); */
         doom_strcpy(error_buf, "Error: Bad sfx #: ");
         doom_concat(error_buf, doom_itoa(sfx_id, 10));
         I_Error(error_buf);
@@ -241,7 +241,7 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
 
     sfx = &S_sfx[sfx_id];
 
-    // Initialize sound parameters
+    /* Initialize sound parameters */
     if (sfx->link)
     {
         pitch = sfx->pitch;
@@ -260,8 +260,8 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
         priority = NORM_PRIORITY;
     }
 
-    // Check to see if it is audible,
-    //  and if not, modify the params
+    /* Check to see if it is audible, */
+    /*  and if not, modify the params */
     if (origin && origin != players[consoleplayer].mo)
     {
         rc = S_AdjustSoundParams(players[consoleplayer].mo,
@@ -284,7 +284,7 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
         sep = NORM_SEP;
     }
 
-    // hacks to vary the sfx pitches
+    /* hacks to vary the sfx pitches */
     if (sfx_id >= sfx_sawup
         && sfx_id <= sfx_sawhit)
     {
@@ -306,47 +306,47 @@ void S_StartSoundAtVolume(void* origin_p, int sfx_id, int volume)
             pitch = 255;
     }
 
-    // kill old sound
+    /* kill old sound */
     S_StopSound(origin);
 
-    // try to find a channel
+    /* try to find a channel */
     cnum = S_getChannel(origin, sfx);
 
     if (cnum < 0)
         return;
 
-    //
-    // This is supposed to handle the loading/caching.
-    // For some odd reason, the caching is done nearly
-    //  each time the sound is needed?
-    //
+    /* */
+    /* This is supposed to handle the loading/caching. */
+    /* For some odd reason, the caching is done nearly */
+    /*  each time the sound is needed? */
+    /* */
 
-    // get lumpnum if necessary
+    /* get lumpnum if necessary */
     if (sfx->lumpnum < 0)
         sfx->lumpnum = I_GetSfxLumpNum(sfx);
 
 #ifndef SNDSRV
-    // cache data if necessary
+    /* cache data if necessary */
     if (!sfx->data)
     {
         doom_print(
                 "S_StartSoundAtVolume: 16bit and not pre-cached - wtf?\n");
 
-        // DOS remains, 8bit handling
-        //sfx->data = (void *) W_CacheLumpNum(sfx->lumpnum, PU_MUSIC);
-        // fprintf( stderr,
-        //             "S_StartSoundAtVolume: loading %d (lump %d) : 0x%x\n",
-        //       sfx_id, sfx->lumpnum, (int)sfx->data );
+        /* DOS remains, 8bit handling */
+        /*sfx->data = (void *) W_CacheLumpNum(sfx->lumpnum, PU_MUSIC); */
+        /* fprintf( stderr, */
+        /*             "S_StartSoundAtVolume: loading %d (lump %d) : 0x%x\n", */
+        /*       sfx_id, sfx->lumpnum, (int)sfx->data ); */
 
     }
 #endif
 
-    // increase the usefulness
+    /* increase the usefulness */
     if (sfx->usefulness++ < 0)
         sfx->usefulness = 1;
 
-    // Assigns the handle to one of the channels in the
-    //  mix/output buffer.
+    /* Assigns the handle to one of the channels in the */
+    /*  mix/output buffer. */
     channels_s_sound[cnum].handle = I_StartSound(sfx_id,
                                          /*sfx->data,*/
                                          volume,
@@ -377,9 +377,9 @@ void S_StopSound(void* origin)
 }
 
 
-//
-// Stop and resume music, during game PAUSE.
-//
+/* */
+/* Stop and resume music, during game PAUSE. */
+/* */
 void S_PauseSound(void)
 {
     if (mus_playing_s_sound && !mus_paused)
@@ -400,9 +400,9 @@ void S_ResumeSound(void)
 }
 
 
-//
-// Updates music & sounds
-//
+/* */
+/* Updates music & sounds */
+/* */
 void S_UpdateSounds(void* listener_p)
 {
     int audible;
@@ -424,7 +424,7 @@ void S_UpdateSounds(void* listener_p)
         {
             if (I_SoundIsPlaying(c->handle))
             {
-                // initialize parameters
+                /* initialize parameters */
                 volume = snd_SfxVolume;
                 pitch = NORM_PITCH;
                 sep = NORM_SEP;
@@ -444,8 +444,8 @@ void S_UpdateSounds(void* listener_p)
                     }
                 }
 
-                // check non-local sounds for distance clipping
-                //  or modify their params
+                /* check non-local sounds for distance clipping */
+                /*  or modify their params */
                 if (c->origin && listener_p != c->origin)
                 {
                     audible = S_AdjustSoundParams(listener,
@@ -464,8 +464,8 @@ void S_UpdateSounds(void* listener_p)
             }
             else
             {
-                // if channel is allocated but sound has stopped,
-                //  free it
+                /* if channel is allocated but sound has stopped, */
+                /*  free it */
                 S_StopChannel(cnum);
             }
         }
@@ -477,8 +477,8 @@ void S_SetMusicVolume(int volume)
 {
     if (volume < 0 || volume > 127)
     {
-        //I_Error("Error: Attempt to set music volume at %d",
-        //        volume);
+        /*I_Error("Error: Attempt to set music volume at %d", */
+        /*        volume); */
         doom_strcpy(error_buf, "Error: Attempt to set music volume at ");
         doom_concat(error_buf, doom_itoa(volume, 10));
         I_Error(error_buf);
@@ -494,7 +494,7 @@ void S_SetSfxVolume(int volume)
 {
     if (volume < 0 || volume > 127)
     {
-        //I_Error("Error: Attempt to set sfx volume at %d", volume);
+        /*I_Error("Error: Attempt to set sfx volume at %d", volume); */
         doom_strcpy(error_buf, "Error: Attempt to set sfx volume at ");
         doom_concat(error_buf, doom_itoa(volume, 10));
         I_Error(error_buf);
@@ -504,9 +504,9 @@ void S_SetSfxVolume(int volume)
 }
 
 
-//
-// Starts some music with the music id found in sounds.h.
-//
+/* */
+/* Starts some music with the music id found in sounds.h. */
+/* */
 void S_StartMusic(int m_id)
 {
     S_ChangeMusic(m_id, false);
@@ -521,7 +521,7 @@ void S_ChangeMusic(int musicnum, int looping)
     if ((musicnum <= mus_None)
         || (musicnum >= NUMMUSIC))
     {
-        //I_Error("Error: Bad music number %d", musicnum);
+        /*I_Error("Error: Bad music number %d", musicnum); */
         doom_strcpy(error_buf, "Error: Bad music number ");
         doom_concat(error_buf, doom_itoa(musicnum, 10));
         I_Error(error_buf);
@@ -532,23 +532,23 @@ void S_ChangeMusic(int musicnum, int looping)
     if (mus_playing_s_sound == music)
         return;
 
-    // shutdown old music
+    /* shutdown old music */
     S_StopMusic();
 
-    // get lumpnum if neccessary
+    /* get lumpnum if neccessary */
     if (!music->lumpnum)
     {
-        //doom_sprintf(namebuf, "d_%s", music->name);
+        /*doom_sprintf(namebuf, "d_%s", music->name); */
         doom_strcpy(namebuf, "d_");
         doom_concat(namebuf, music->name);
         music->lumpnum = W_GetNumForName(namebuf);
     }
 
-    // load & register it
+    /* load & register it */
     music->data = (void*)W_CacheLumpNum(music->lumpnum, PU_MUSIC);
     music->handle = I_RegisterSong(music->data);
 
-    // play it
+    /* play it */
     I_PlaySong(music->handle, looping);
 
     mus_playing_s_sound = music;
@@ -579,7 +579,7 @@ void S_StopChannel(int cnum)
 
     if (c->sfxinfo)
     {
-        // stop the sound playing
+        /* stop the sound playing */
         if (I_SoundIsPlaying(c->handle))
         {
 #ifdef SAWDEBUG
@@ -589,8 +589,8 @@ void S_StopChannel(int cnum)
             I_StopSound(c->handle);
         }
 
-        // check to see
-        //  if other channels are playing the sound
+        /* check to see */
+        /*  if other channels are playing the sound */
         for (i = 0; i < numChannels; i++)
         {
             if (cnum != i
@@ -600,7 +600,7 @@ void S_StopChannel(int cnum)
             }
         }
 
-        // degrade usefulness of sound data
+        /* degrade usefulness of sound data */
         c->sfxinfo->usefulness--;
 
         c->sfxinfo = 0;
@@ -608,12 +608,12 @@ void S_StopChannel(int cnum)
 }
 
 
-//
-// Changes volume, stereo-separation, and pitch variables
-//  from the norm of a sound effect to be played.
-// If the sound is not audible, returns a 0.
-// Otherwise, modifies parameters and returns 1.
-//
+/* */
+/* Changes volume, stereo-separation, and pitch variables */
+/*  from the norm of a sound effect to be played. */
+/* If the sound is not audible, returns a 0. */
+/* Otherwise, modifies parameters and returns 1. */
+/* */
 int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, int* pitch)
 {
     fixed_t approx_dist;
@@ -621,12 +621,12 @@ int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, in
     fixed_t ady;
     angle_t angle;
 
-    // calculate the distance to sound origin
-    //  and clip it if necessary
+    /* calculate the distance to sound origin */
+    /*  and clip it if necessary */
     adx = doom_abs(listener->x - source->x);
     ady = doom_abs(listener->y - source->y);
 
-    // From _GG1_ p.428. Appox. eucledian distance fast.
+    /* From _GG1_ p.428. Appox. eucledian distance fast. */
     approx_dist = adx + ady - ((adx < ady ? adx : ady) >> 1);
 
     if (gamemap != 8
@@ -635,7 +635,7 @@ int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, in
         return 0;
     }
 
-    // angle of source to listener
+    /* angle of source to listener */
     angle = R_PointToAngle2(listener->x,
                             listener->y,
                             source->x,
@@ -648,10 +648,10 @@ int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, in
 
     angle >>= ANGLETOFINESHIFT;
 
-    // stereo separation
+    /* stereo separation */
     *sep = 128 - (FixedMul(S_STEREO_SWING, finesine[angle]) >> FRACBITS);
 
-    // volume calculation
+    /* volume calculation */
     if (approx_dist < S_CLOSE_DIST)
     {
         *vol = snd_SfxVolume;
@@ -667,7 +667,7 @@ int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, in
     }
     else
     {
-        // distance effect
+        /* distance effect */
         *vol = (snd_SfxVolume
                 * ((S_CLIPPING_DIST - approx_dist) >> FRACBITS))
             / S_ATTENUATOR;
@@ -677,18 +677,18 @@ int S_AdjustSoundParams(mobj_t* listener, mobj_t* source, int* vol, int* sep, in
 }
 
 
-//
-// S_getChannel :
-// If none available, return -1.  Otherwise channel #.
-//
+/* */
+/* S_getChannel : */
+/* If none available, return -1.  Otherwise channel #. */
+/* */
 int S_getChannel(void* origin, sfxinfo_t* sfxinfo)
 {
-    // channel number to use
+    /* channel number to use */
     int cnum;
 
     channel_t* c;
 
-    // Find an open channel
+    /* Find an open channel */
     for (cnum = 0; cnum < numChannels; cnum++)
     {
         if (!channels_s_sound[cnum].sfxinfo)
@@ -700,28 +700,28 @@ int S_getChannel(void* origin, sfxinfo_t* sfxinfo)
         }
     }
 
-    // None available
+    /* None available */
     if (cnum == numChannels)
     {
-        // Look for lower priority
+        /* Look for lower priority */
         for (cnum = 0; cnum < numChannels; cnum++)
             if (channels_s_sound[cnum].sfxinfo->priority >= sfxinfo->priority) break;
 
         if (cnum == numChannels)
         {
-            // FUCK!  No lower priority.  Sorry, Charlie.    
+            /* FUCK!  No lower priority.  Sorry, Charlie.     */
             return -1;
         }
         else
         {
-            // Otherwise, kick out lower priority.
+            /* Otherwise, kick out lower priority. */
             S_StopChannel(cnum);
         }
     }
 
     c = &channels_s_sound[cnum];
 
-    // channel is decided to be cnum.
+    /* channel is decided to be cnum. */
     c->sfxinfo = sfxinfo;
     c->origin = origin;
 

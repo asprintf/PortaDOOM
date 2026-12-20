@@ -1,28 +1,28 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Main loop menu stuff.
-//        Default Config File.
-//        PCX Screenshots.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Main loop menu stuff. */
+/*        Default Config File. */
+/*        PCX Screenshots. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -36,8 +36,8 @@
 #include "i_video.h"
 #include "v_video.h"
 #include "hu_stuff.h"
-#include "doomstat.h" // State.
-#include "dstrings.h" // Data.
+#include "doomstat.h" /* State. */
+#include "dstrings.h" /* Data. */
 #include "m_misc.h"
 
 
@@ -47,9 +47,9 @@
 #define STRING_VALUE 0xFFFF
 
 
-//
-// SCREEN SHOTS
-//
+/* */
+/* SCREEN SHOTS */
+/* */
 typedef struct
 {
     char manufacturer;
@@ -73,21 +73,21 @@ typedef struct
     unsigned short palette_type;
 
     char filler[58];
-    unsigned char data; // unbounded
+    unsigned char data; /* unbounded */
 } pcx_t;
 
 
-//
-// M_DrawText
-// Returns the final X coordinate
-// HU_Init must have been called to init the font
-//
+/* */
+/* M_DrawText */
+/* Returns the final X coordinate */
+/* HU_Init must have been called to init the font */
+/* */
 extern patch_t* hu_font[HU_FONTSIZE];
 
 
-//
-// DEFAULTS
-//
+/* */
+/* DEFAULTS */
+/* */
 extern int key_right;
 extern int key_left;
 extern int key_up;
@@ -123,7 +123,7 @@ extern int screenblocks;
 
 extern int showMessages;
 
-// machine-independent sound params
+/* machine-independent sound params */
 extern int numChannels;
 
 extern char* chat_macros[];
@@ -223,9 +223,9 @@ int M_DrawText(int x, int y, doom_boolean direct, char* string)
 }
 
 
-//
-// M_WriteFile
-//
+/* */
+/* M_WriteFile */
+/* */
 doom_boolean M_WriteFile(char const* name, void* source, int length)
 {
     void* handle;
@@ -246,9 +246,9 @@ doom_boolean M_WriteFile(char const* name, void* source, int length)
 }
 
 
-//
-// M_ReadFile
-//
+/* */
+/* M_ReadFile */
+/* */
 int M_ReadFile(char const* name, byte** buffer)
 {
     void* handle;
@@ -258,7 +258,7 @@ int M_ReadFile(char const* name, byte** buffer)
     handle = doom_open(name, "rb");
     if (handle == 0)
     {
-        //I_Error("Error: Couldn't read file %s", name);
+        /*I_Error("Error: Couldn't read file %s", name); */
         
         doom_strcpy(error_buf, "Error: Couldn't read file ");
         doom_concat(error_buf, name);
@@ -273,7 +273,7 @@ int M_ReadFile(char const* name, byte** buffer)
 
     if (count < length)
     {
-        //I_Error("Error: Couldn't read file %s", name);
+        /*I_Error("Error: Couldn't read file %s", name); */
         
         doom_strcpy(error_buf, "Error: Couldn't read file ");
         doom_concat(error_buf, name);
@@ -285,9 +285,9 @@ int M_ReadFile(char const* name, byte** buffer)
 }
 
 
-//
-// M_SaveDefaults
-//
+/* */
+/* M_SaveDefaults */
+/* */
 void M_SaveDefaults(void)
 {
     int i;
@@ -296,7 +296,7 @@ void M_SaveDefaults(void)
 
     f = doom_open(defaultfile, "w");
     if (!f)
-        return; // can't write the file, but don't complain
+        return; /* can't write the file, but don't complain */
 
     for (i = 0; i < numdefaults; i++)
     {
@@ -304,7 +304,7 @@ void M_SaveDefaults(void)
             && defaults[i].defaultvalue < 0xfff)
         {
             v = *defaults[i].location;
-            //fprintf(f, "%s\t\t%i\n", defaults[i].name, v);
+            /*fprintf(f, "%s\t\t%i\n", defaults[i].name, v); */
             doom_fprint(f, defaults[i].name);
             doom_fprint(f, "\t\t");
             doom_fprint(f, doom_itoa(v, 10));
@@ -312,8 +312,8 @@ void M_SaveDefaults(void)
         }
         else
         {
-            //fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name,
-            //        *(char**)(defaults[i].text_location));
+            /*fprintf(f, "%s\t\t\"%s\"\n", defaults[i].name, */
+            /*        *(char**)(defaults[i].text_location)); */
             doom_fprint(f, defaults[i].name);
             doom_fprint(f, "\t\t\"");
             doom_fprint(f, *(char**)(defaults[i].text_location));
@@ -325,9 +325,9 @@ void M_SaveDefaults(void)
 }
 
 
-//
-// M_LoadDefaults
-//
+/* */
+/* M_LoadDefaults */
+/* */
 void M_LoadDefaults(void)
 {
     int i;
@@ -339,8 +339,8 @@ void M_LoadDefaults(void)
     int parm;
     doom_boolean isstring;
 
-    // set everything to base values
-    // numdefaults = sizeof(defaults)/sizeof(defaults[0]);
+    /* set everything to base values */
+    /* numdefaults = sizeof(defaults)/sizeof(defaults[0]); */
     for (i = 0; i < numdefaults; i++)
     {
         if (defaults[i].defaultvalue == 0xFFFF)
@@ -349,12 +349,12 @@ void M_LoadDefaults(void)
             *defaults[i].location = (int)defaults[i].defaultvalue;
     }
 
-    // check for a custom default file
+    /* check for a custom default file */
     i = M_CheckParm("-config");
     if (i && i < myargc - 1)
     {
         defaultfile = myargv[i + 1];
-        //doom_print("        default file: %s\n", defaultfile);
+        /*doom_print("        default file: %s\n", defaultfile); */
         doom_print("        default file: ");
         doom_print(defaultfile);
         doom_print("\n");
@@ -362,13 +362,13 @@ void M_LoadDefaults(void)
     else
         defaultfile = basedefault;
 
-    // read the file in, overriding any set defaults
+    /* read the file in, overriding any set defaults */
     f = doom_open(defaultfile, "r");
     if (f)
     {
         while (!doom_eof(f))
         {
-            // def
+            /* def */
             int arg_read = 0;
             char c;
             for (i = 0; i < 79; ++i)
@@ -383,7 +383,7 @@ void M_LoadDefaults(void)
             }
             def[i] = '\0';
 
-            // Ignore spaces
+            /* Ignore spaces */
             if (c != '\n')
             {
                 while (1)
@@ -392,7 +392,7 @@ void M_LoadDefaults(void)
                     if (c != ' ' && c != '\t') break;
                 }
 
-                // strparam
+                /* strparam */
                 i = 0;
                 if (c != '\n')
                 {
@@ -411,12 +411,12 @@ void M_LoadDefaults(void)
             }
 
             isstring = false;
-            //if (fscanf(f, "%79s %[^\n]\n", def, strparm) == 2)
+            /*if (fscanf(f, "%79s %[^\n]\n", def, strparm) == 2) */
             if (arg_read == 2)
             {
                 if (strparm[0] == '"')
                 {
-                    // get a string default
+                    /* get a string default */
                     isstring = true;
                     len = (int)doom_strlen(strparm);
                     newstring = (char*)doom_malloc(len);
@@ -425,12 +425,12 @@ void M_LoadDefaults(void)
                 }
                 else if (strparm[0] == '0' && strparm[1] == 'x')
                 {
-                    //sscanf(strparm + 2, "%x", &parm);
+                    /*sscanf(strparm + 2, "%x", &parm); */
                     parm = doom_atox(strparm + 2);
                 }
                 else
                 {
-                    //sscanf(strparm, "%i", &parm);
+                    /*sscanf(strparm, "%i", &parm); */
                     parm = doom_atoi(strparm);
                 }
                 for (i = 0; i < numdefaults; i++)
@@ -450,9 +450,9 @@ void M_LoadDefaults(void)
 }
 
 
-//
-// WritePCXfile
-//
+/* */
+/* WritePCXfile */
+/* */
 void WritePCXfile(char* filename, byte* data, int width, int height, byte* palette)
 {
     int i;
@@ -462,23 +462,23 @@ void WritePCXfile(char* filename, byte* data, int width, int height, byte* palet
 
     pcx = Z_Malloc(width * height * 2 + 1000, PU_STATIC, 0);
 
-    pcx->manufacturer = 0x0a; // PCX id
-    pcx->version = 5; // 256 color
-    pcx->encoding = 1; // uncompressed
-    pcx->bits_per_pixel = 8; // 256 color
+    pcx->manufacturer = 0x0a; /* PCX id */
+    pcx->version = 5; /* 256 color */
+    pcx->encoding = 1; /* uncompressed */
+    pcx->bits_per_pixel = 8; /* 256 color */
     pcx->xmin = 0;
     pcx->ymin = 0;
-    pcx->xmax = SHORT(width - 1);
-    pcx->ymax = SHORT(height - 1);
-    pcx->hres = SHORT(width);
-    pcx->vres = SHORT(height);
+    doom_write_u16_le(&pcx->xmax, (unsigned short)(width - 1));
+    doom_write_u16_le(&pcx->ymax, (unsigned short)(height - 1));
+    doom_write_u16_le(&pcx->hres, (unsigned short)width);
+    doom_write_u16_le(&pcx->vres, (unsigned short)height);
     doom_memset(pcx->palette, 0, sizeof(pcx->palette));
-    pcx->color_planes = 1; // chunky image
-    pcx->bytes_per_line = SHORT(width);
-    pcx->palette_type = SHORT(2); // not a grey scale
+    pcx->color_planes = 1; /* chunky image */
+    doom_write_u16_le(&pcx->bytes_per_line, (unsigned short)width);
+    doom_write_u16_le(&pcx->palette_type, 2); /* not a grey scale */
     doom_memset(pcx->filler, 0, sizeof(pcx->filler));
 
-    // pack the image
+    /* pack the image */
     pack = &pcx->data;
 
     for (i = 0; i < width * height; i++)
@@ -492,12 +492,12 @@ void WritePCXfile(char* filename, byte* data, int width, int height, byte* palet
         }
     }
 
-    // write the palette
-    *pack++ = 0x0c;        // palette ID byte
+    /* write the palette */
+    *pack++ = 0x0c;        /* palette ID byte */
     for (i = 0; i < 768; i++)
         *pack++ = *palette++;
 
-    // write output file
+    /* write output file */
     length = (int)(pack - (byte*)pcx);
     M_WriteFile(filename, pcx, length);
 
@@ -505,9 +505,9 @@ void WritePCXfile(char* filename, byte* data, int width, int height, byte* palet
 }
 
 
-//
-// M_ScreenShot
-//
+/* */
+/* M_ScreenShot */
+/* */
 void M_ScreenShot(void)
 {
     int i;
@@ -515,11 +515,11 @@ void M_ScreenShot(void)
     char lbmname[12];
     void* f;
 
-    // munge planar buffer to linear
+    /* munge planar buffer to linear */
     linear = screens[2];
     I_ReadScreen(linear);
 
-    // find a file name to save it to
+    /* find a file name to save it to */
     doom_strcpy(lbmname, "DOOM00.pcx");
 
     for (i = 0; i <= 99; i++)
@@ -527,13 +527,13 @@ void M_ScreenShot(void)
         lbmname[4] = i / 10 + '0';
         lbmname[5] = i % 10 + '0';
         if ((f = doom_open(lbmname, "wb")) == 0)
-            break;        // file doesn't exist
+            break;        /* file doesn't exist */
         doom_close(f);
     }
     if (i == 100)
         I_Error("Error: M_ScreenShot: Couldn't create a PCX");
 
-    // save the pcx file
+    /* save the pcx file */
     WritePCXfile(lbmname, linear,
                  SCREENWIDTH, SCREENHEIGHT,
                  W_CacheLumpName("PLAYPAL", PU_CACHE));

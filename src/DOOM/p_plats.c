@@ -1,25 +1,25 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Plats (i.e. elevator platforms) code, raising/lowering.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Plats (i.e. elevator platforms) code, raising/lowering. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -30,17 +30,17 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "s_sound.h"
-#include "doomstat.h" // State.
-#include "r_state.h" // State.
-#include "sounds.h" // Data.
+#include "doomstat.h" /* State. */
+#include "r_state.h" /* State. */
+#include "sounds.h" /* Data. */
 
 
 plat_t* activeplats[MAXPLATS];
 
 
-//
-// Move a plat up and down
-//
+/* */
+/* Move a plat up and down */
+/* */
 void T_PlatRaise(plat_t* plat)
 {
     result_e res;
@@ -123,10 +123,10 @@ void T_PlatRaise(plat_t* plat)
 }
 
 
-//
-// Do Platforms
-//  "amount" is only used for SOME platforms.
-//
+/* */
+/* Do Platforms */
+/*  "amount" is only used for SOME platforms. */
+/* */
 int EV_DoPlat(line_t* line, plattype_e type, int amount)
 {
     plat_t* plat;
@@ -137,7 +137,7 @@ int EV_DoPlat(line_t* line, plattype_e type, int amount)
     secnum = -1;
     rtn = 0;
 
-    // Activate all <type> plats that are in_stasis
+    /* Activate all <type> plats that are in_stasis */
     switch (type)
     {
         case perpetualRaise:
@@ -154,7 +154,7 @@ int EV_DoPlat(line_t* line, plattype_e type, int amount)
         if (sec->specialdata)
             continue;
 
-        // Find lowest & highest floors around sector
+        /* Find lowest & highest floors around sector */
         rtn = 1;
         plat = Z_Malloc(sizeof(*plat), PU_LEVSPEC, 0);
         P_AddThinker(&plat->thinker);
@@ -174,7 +174,7 @@ int EV_DoPlat(line_t* line, plattype_e type, int amount)
                 plat->high = P_FindNextHighestFloor(sec, sec->floorheight);
                 plat->wait = 0;
                 plat->status = up;
-                // NO MORE DAMAGE, IF APPLICABLE
+                /* NO MORE DAMAGE, IF APPLICABLE */
                 sec->special = 0;
 
                 S_StartSound((mobj_t*)&sec->soundorg, sfx_stnmov);

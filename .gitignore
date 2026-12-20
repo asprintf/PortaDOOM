@@ -6,3 +6,8 @@ references/
 .vscode
 *.DLL
 *.dsg
+*.o
+*.a
+pd_tests
+pd_tests_single
+qemu_*.core

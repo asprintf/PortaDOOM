@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:  Ceiling aninmation (lowering, crushing, raising)
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION:  Ceiling aninmation (lowering, crushing, raising) */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -27,21 +27,21 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "s_sound.h"
-#include "doomstat.h" // State.
-#include "r_state.h" // State.
-#include "sounds.h" // Data.
+#include "doomstat.h" /* State. */
+#include "r_state.h" /* State. */
+#include "sounds.h" /* Data. */
 
 
-//
-// CEILINGS
-//
+/* */
+/* CEILINGS */
+/* */
 
 ceiling_t* activeceilings[MAXCEILINGS];
 
 
-//
-// T_MoveCeiling
-//
+/* */
+/* T_MoveCeiling */
+/* */
 void T_MoveCeiling(ceiling_t* ceiling)
 {
     result_e res;
@@ -49,10 +49,10 @@ void T_MoveCeiling(ceiling_t* ceiling)
     switch (ceiling->direction)
     {
         case 0:
-            // IN STASIS
+            /* IN STASIS */
             break;
         case 1:
-            // UP
+            /* UP */
             res = T_MovePlane(ceiling->sector,
                               ceiling->speed,
                               ceiling->topheight,
@@ -67,7 +67,7 @@ void T_MoveCeiling(ceiling_t* ceiling)
                     default:
                         S_StartSound((mobj_t*)&ceiling->sector->soundorg,
                                      sfx_stnmov);
-                        // ?
+                        /* ? */
                         break;
                 }
             }
@@ -96,7 +96,7 @@ void T_MoveCeiling(ceiling_t* ceiling)
             break;
 
         case -1:
-            // DOWN
+            /* DOWN */
             res = T_MovePlane(ceiling->sector,
                               ceiling->speed,
                               ceiling->bottomheight,
@@ -135,7 +135,7 @@ void T_MoveCeiling(ceiling_t* ceiling)
                         break;
                 }
             }
-            else // ( res != pastdest )
+            else /* ( res != pastdest ) */
             {
                 if (res == crushed)
                 {
@@ -157,10 +157,10 @@ void T_MoveCeiling(ceiling_t* ceiling)
 }
 
 
-//
-// EV_DoCeiling
-// Move a ceiling up/down and all around!
-//
+/* */
+/* EV_DoCeiling */
+/* Move a ceiling up/down and all around! */
+/* */
 int EV_DoCeiling(line_t* line, ceiling_e type)
 {
     int secnum;
@@ -171,7 +171,7 @@ int EV_DoCeiling(line_t* line, ceiling_e type)
     secnum = -1;
     rtn = 0;
 
-    // Reactivate in-stasis ceilings...for certain types.
+    /* Reactivate in-stasis ceilings...for certain types. */
     switch (type)
     {
         case fastCrushAndRaise:
@@ -188,7 +188,7 @@ int EV_DoCeiling(line_t* line, ceiling_e type)
         if (sec->specialdata)
             continue;
 
-        // new door thinker
+        /* new door thinker */
         rtn = 1;
         ceiling = Z_Malloc(sizeof(*ceiling), PU_LEVSPEC, 0);
         P_AddThinker(&ceiling->thinker);
@@ -236,9 +236,9 @@ int EV_DoCeiling(line_t* line, ceiling_e type)
 }
 
 
-//
-// Add an active ceiling
-//
+/* */
+/* Add an active ceiling */
+/* */
 void P_AddActiveCeiling(ceiling_t* c)
 {
     int i;
@@ -254,9 +254,9 @@ void P_AddActiveCeiling(ceiling_t* c)
 }
 
 
-//
-// Remove a ceiling's thinker
-//
+/* */
+/* Remove a ceiling's thinker */
+/* */
 void P_RemoveActiveCeiling(ceiling_t* c)
 {
     int i;
@@ -274,9 +274,9 @@ void P_RemoveActiveCeiling(ceiling_t* c)
 }
 
 
-//
-// Restart a ceiling that's in-stasis
-//
+/* */
+/* Restart a ceiling that's in-stasis */
+/* */
 void P_ActivateInStasisCeiling(line_t* line)
 {
     int i;
@@ -295,10 +295,10 @@ void P_ActivateInStasisCeiling(line_t* line)
 }
 
 
-//
-// EV_CeilingCrushStop
-// Stop a ceiling from crushing!
-//
+/* */
+/* EV_CeilingCrushStop */
+/* Stop a ceiling from crushing! */
+/* */
 int EV_CeilingCrushStop(line_t* line)
 {
     int i;
@@ -313,7 +313,7 @@ int EV_CeilingCrushStop(line_t* line)
         {
             activeceilings[i]->olddirection = activeceilings[i]->direction;
             activeceilings[i]->thinker.function.acv = (actionf_v)0;
-            activeceilings[i]->direction = 0;                // in-stasis
+            activeceilings[i]->direction = 0;                /* in-stasis */
             rtn = 1;
         }
     }

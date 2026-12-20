@@ -1,26 +1,26 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Handle Sector base lighting effects.
-//        Muzzle flash?
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Handle Sector base lighting effects. */
+/*        Muzzle flash? */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -29,16 +29,16 @@
 #include "m_random.h"
 #include "doomdef.h"
 #include "p_local.h"
-#include "r_state.h" // State.
+#include "r_state.h" /* State. */
 
 
-//
-// FIRELIGHT FLICKER
-//
+/* */
+/* FIRELIGHT FLICKER */
+/* */
 
-//
-// T_FireFlicker
-//
+/* */
+/* T_FireFlicker */
+/* */
 void T_FireFlicker(fireflicker_t* flick)
 {
     int amount;
@@ -57,15 +57,15 @@ void T_FireFlicker(fireflicker_t* flick)
 }
 
 
-//
-// P_SpawnFireFlicker
-//
+/* */
+/* P_SpawnFireFlicker */
+/* */
 void P_SpawnFireFlicker(sector_t* sector)
 {
     fireflicker_t* flick;
 
-    // Note that we are resetting sector attributes.
-    // Nothing special about it during gameplay.
+    /* Note that we are resetting sector attributes. */
+    /* Nothing special about it during gameplay. */
     sector->special = 0;
 
     flick = Z_Malloc(sizeof(*flick), PU_LEVSPEC, 0);
@@ -80,14 +80,14 @@ void P_SpawnFireFlicker(sector_t* sector)
 }
 
 
-//
-// BROKEN LIGHT FLASHING
-//
+/* */
+/* BROKEN LIGHT FLASHING */
+/* */
 
-//
-// T_LightFlash
-// Do flashing lights.
-//
+/* */
+/* T_LightFlash */
+/* Do flashing lights. */
+/* */
 void T_LightFlash(lightflash_t* flash)
 {
     if (--flash->count)
@@ -106,16 +106,16 @@ void T_LightFlash(lightflash_t* flash)
 }
 
 
-//
-// P_SpawnLightFlash
-// After the map has been loaded, scan each sector
-// for specials that spawn thinkers
-//
+/* */
+/* P_SpawnLightFlash */
+/* After the map has been loaded, scan each sector */
+/* for specials that spawn thinkers */
+/* */
 void P_SpawnLightFlash(sector_t* sector)
 {
     lightflash_t* flash;
 
-    // nothing special about it during gameplay
+    /* nothing special about it during gameplay */
     sector->special = 0;
 
     flash = Z_Malloc(sizeof(*flash), PU_LEVSPEC, 0);
@@ -133,13 +133,13 @@ void P_SpawnLightFlash(sector_t* sector)
 }
 
 
-//
-// STROBE LIGHT FLASHING
-//
+/* */
+/* STROBE LIGHT FLASHING */
+/* */
 
-//
-// T_StrobeFlash
-//
+/* */
+/* T_StrobeFlash */
+/* */
 void T_StrobeFlash(strobe_t* flash)
 {
     if (--flash->count)
@@ -158,11 +158,11 @@ void T_StrobeFlash(strobe_t* flash)
 }
 
 
-//
-// P_SpawnStrobeFlash
-// After the map has been loaded, scan each sector
-// for specials that spawn thinkers
-//
+/* */
+/* P_SpawnStrobeFlash */
+/* After the map has been loaded, scan each sector */
+/* for specials that spawn thinkers */
+/* */
 void P_SpawnStrobeFlash(sector_t* sector, int fastOrSlow, int inSync)
 {
     strobe_t* flash;
@@ -181,7 +181,7 @@ void P_SpawnStrobeFlash(sector_t* sector, int fastOrSlow, int inSync)
     if (flash->minlight == flash->maxlight)
         flash->minlight = 0;
 
-    // nothing special about it during gameplay
+    /* nothing special about it during gameplay */
     sector->special = 0;
 
     if (!inSync)
@@ -191,9 +191,9 @@ void P_SpawnStrobeFlash(sector_t* sector, int fastOrSlow, int inSync)
 }
 
 
-//
-// Start strobing lights (usually from a trigger)
-//
+/* */
+/* Start strobing lights (usually from a trigger) */
+/* */
 void EV_StartLightStrobing(line_t* line)
 {
     int secnum;
@@ -211,9 +211,9 @@ void EV_StartLightStrobing(line_t* line)
 }
 
 
-//
-// TURN LINE'S TAG LIGHTS OFF
-//
+/* */
+/* TURN LINE'S TAG LIGHTS OFF */
+/* */
 void EV_TurnTagLightsOff(line_t* line)
 {
     int i;
@@ -245,9 +245,9 @@ void EV_TurnTagLightsOff(line_t* line)
 }
 
 
-//
-// TURN LINE'S TAG LIGHTS ON
-//
+/* */
+/* TURN LINE'S TAG LIGHTS ON */
+/* */
 void EV_LightTurnOn(line_t* line, int bright)
 {
     int i;
@@ -262,9 +262,9 @@ void EV_LightTurnOn(line_t* line, int bright)
     {
         if (sector->tag == line->tag)
         {
-            // bright = 0 means to search
-            // for highest light level
-            // surrounding sector
+            /* bright = 0 means to search */
+            /* for highest light level */
+            /* surrounding sector */
             if (!bright)
             {
                 for (j = 0; j < sector->linecount; j++)
@@ -285,15 +285,15 @@ void EV_LightTurnOn(line_t* line, int bright)
 }
 
 
-//
-// Spawn glowing light
-//
+/* */
+/* Spawn glowing light */
+/* */
 void T_Glow(glow_t* g)
 {
     switch (g->direction)
     {
         case -1:
-            // DOWN
+            /* DOWN */
             g->sector->lightlevel -= GLOWSPEED;
             if (g->sector->lightlevel <= g->minlight)
             {
@@ -303,7 +303,7 @@ void T_Glow(glow_t* g)
             break;
 
         case 1:
-            // UP
+            /* UP */
             g->sector->lightlevel += GLOWSPEED;
             if (g->sector->lightlevel >= g->maxlight)
             {

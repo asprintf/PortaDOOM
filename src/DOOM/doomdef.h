@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// DESCRIPTION:
-//  Internally used data structures for virtually everything,
-//   key definitions, lots of other stuff.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* DESCRIPTION: */
+/*  Internally used data structures for virtually everything, */
+/*   key definitions, lots of other stuff. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #ifndef __DOOMDEF__
 #define __DOOMDEF__
@@ -28,41 +28,41 @@
 
 
 
-//
-// Global parameters/defines.
-//
-// DOOM version
+/* */
+/* Global parameters/defines. */
+/* */
+/* DOOM version */
 enum
 {
     VERSION = 110
 };
 
 
-// Game mode handling - identify IWAD version
-//  to handle IWAD dependend animations etc.
+/* Game mode handling - identify IWAD version */
+/*  to handle IWAD dependend animations etc. */
 typedef enum
 {
-    shareware,      // DOOM 1 shareware, E1, M9
-    registered,     // DOOM 1 registered, E3, M27
-    commercial,     // DOOM 2 retail, E1 M34
-    // DOOM 2 german edition not handled
-    retail,         // DOOM 1 retail, E4, M36
-    indetermined    // Well, no IWAD found.
+    shareware,      /* DOOM 1 shareware, E1, M9 */
+    registered,     /* DOOM 1 registered, E3, M27 */
+    commercial,     /* DOOM 2 retail, E1 M34 */
+    /* DOOM 2 german edition not handled */
+    retail,         /* DOOM 1 retail, E4, M36 */
+    indetermined    /* Well, no IWAD found. */
 } GameMode_t;
 
 
-// Mission packs - might be useful for TC stuff?
+/* Mission packs - might be useful for TC stuff? */
 typedef enum
 {
-    doom,       // DOOM 1
-    doom2,      // DOOM 2
-    pack_tnt,   // TNT mission pack
-    pack_plut,  // Plutonia pack
+    doom,       /* DOOM 1 */
+    doom2,      /* DOOM 2 */
+    pack_tnt,   /* TNT mission pack */
+    pack_plut,  /* Plutonia pack */
     none
 } GameMission_t;
 
 
-// Identify language to use, software localization.
+/* Identify language to use, software localization. */
 typedef enum
 {
     english,
@@ -72,34 +72,34 @@ typedef enum
 } Language_t;
 
 
-// If rangecheck is undefined,
-// most parameter validation debugging code will not be compiled
+/* If rangecheck is undefined, */
+/* most parameter validation debugging code will not be compiled */
 #define RANGECHECK
 
-//
-// For resize of screen, at start of game.
-// It will not work dynamically, see visplanes.
-//
+/* */
+/* For resize of screen, at start of game. */
+/* It will not work dynamically, see visplanes. */
+/* */
 #define BASE_WIDTH 320
 
-// It is educational but futile to change this
-//  scaling e.g. to 2. Drawing of status bar,
-//  menues etc. is tied to the scale implied
-//  by the graphics.
+/* It is educational but futile to change this */
+/*  scaling e.g. to 2. Drawing of status bar, */
+/*  menues etc. is tied to the scale implied */
+/*  by the graphics. */
 #define SCREEN_MUL 1
-#define INV_ASPECT_RATIO 0.625 // 0.75, ideally
+#define INV_ASPECT_RATIO 0.625 /* 0.75, ideally */
 
-// Defines suck. C sucks.
-// C++ might sucks for OOP, but it sure is a better C.
-// So there.
-// extern int SCREENWIDTH;
+/* Defines suck. C sucks. */
+/* C++ might sucks for OOP, but it sure is a better C. */
+/* So there. */
+/* extern int SCREENWIDTH; */
 #define SCREENWIDTH 320
 #define SCREENHEIGHT 200
 
-// The maximum number of players, multiplayer/networking.
+/* The maximum number of players, multiplayer/networking. */
 #define MAXPLAYERS 4
 
-// State updates, number of tics / second.
+/* State updates, number of tics / second. */
 #if defined(DOOM_FAST_TICK)
 #define TICKMUL 2
 #else
@@ -108,9 +108,9 @@ typedef enum
 #define TICRATE (35 * TICKMUL)
 
 
-// The current state of the game: whether we are
-// playing, gazing at the intermission screen,
-// the game final animation, or a demo. 
+/* The current state of the game: whether we are */
+/* playing, gazing at the intermission screen, */
+/* the game final animation, or a demo.  */
 typedef enum
 {
     GS_LEVEL,
@@ -120,16 +120,16 @@ typedef enum
 } gamestate_t;
 
 
-//
-// Difficulty/skill settings/filters.
-//
+/* */
+/* Difficulty/skill settings/filters. */
+/* */
 
-// Skill flags.
+/* Skill flags. */
 #define MTF_EASY    1
 #define MTF_NORMAL  2
 #define MTF_HARD    4
 
-// Deaf monsters/do not react to sound.
+/* Deaf monsters/do not react to sound. */
 #define MTF_AMBUSH  8
 
 
@@ -143,9 +143,9 @@ typedef enum
 } skill_t;
 
 
-//
-// Key cards.
-//
+/* */
+/* Key cards. */
+/* */
 typedef enum
 {
     it_bluecard,
@@ -158,9 +158,9 @@ typedef enum
 } card_t;
 
 
-// The defined weapons,
-// including a marker indicating
-// user has not changed weapon.
+/* The defined weapons, */
+/* including a marker indicating */
+/* user has not changed weapon. */
 typedef enum
 {
     wp_fist,
@@ -173,24 +173,24 @@ typedef enum
     wp_chainsaw,
     wp_supershotgun,
     NUMWEAPONS,
-    // No pending weapon change.
+    /* No pending weapon change. */
     wp_nochange
 } weapontype_t;
 
 
-// Ammunition types defined.
+/* Ammunition types defined. */
 typedef enum
 {
-    am_clip,    // Pistol / chaingun ammo.
-    am_shell,   // Shotgun / double barreled shotgun.
-    am_cell,    // Plasma rifle, BFG.
-    am_misl,    // Missile launcher.
+    am_clip,    /* Pistol / chaingun ammo. */
+    am_shell,   /* Shotgun / double barreled shotgun. */
+    am_cell,    /* Plasma rifle, BFG. */
+    am_misl,    /* Missile launcher. */
     NUMAMMO,
-    am_noammo   // Unlimited for chainsaw / fist.        
+    am_noammo   /* Unlimited for chainsaw / fist.         */
 } ammotype_t;
 
 
-// Power up artifacts.
+/* Power up artifacts. */
 typedef enum
 {
     pw_invulnerability,
@@ -203,11 +203,11 @@ typedef enum
 } powertype_t;
 
 
-//
-// Power up durations,
-//  how many seconds till expiration,
-//  assuming TICRATE is 35 ticks/second.
-//
+/* */
+/* Power up durations, */
+/*  how many seconds till expiration, */
+/*  assuming TICRATE is 35 ticks/second. */
+/* */
 typedef enum
 {
     INVULNTICS = (30 * TICRATE),
@@ -217,11 +217,11 @@ typedef enum
 } powerduration_t;
 
 
-//
-// DOOM keyboard definition.
-// This is the stuff configured by Setup.Exe.
-// Most key data are simple ascii (uppercased).
-//
+/* */
+/* DOOM keyboard definition. */
+/* This is the stuff configured by Setup.Exe. */
+/* Most key data are simple ascii (uppercased). */
+/* */
 #define KEY_RIGHTARROW  0xae
 #define KEY_LEFTARROW   0xac
 #define KEY_UPARROW     0xad
@@ -255,10 +255,10 @@ typedef enum
 #define KEY_LALT        KEY_RALT
 
 
-#endif          // __DOOMDEF__
+#endif          /* __DOOMDEF__ */
 
-//-----------------------------------------------------------------------------
-//
-// $Log:$
-//
-//-----------------------------------------------------------------------------
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Log:$ */
+/* */
+/*----------------------------------------------------------------------------- */

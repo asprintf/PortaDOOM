@@ -1,25 +1,25 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        The status bar widget code.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        The status bar widget code. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #include "doom_config.h"
 
@@ -36,14 +36,14 @@
 #include "r_local.h"
 
 
-// in AM_map.c
+/* in AM_map.c */
 extern doom_boolean                automapactive;
 
 
-//
-// Hack display negative frags.
-//  Loads and store the stminus lump.
-//
+/* */
+/* Hack display negative frags. */
+/*  Loads and store the stminus lump. */
+/* */
 patch_t* sttminus;
 
 
@@ -52,7 +52,7 @@ void STlib_init(void)
     sttminus = (patch_t*)W_CacheLumpName("STTMINUS", PU_STATIC);
 }
 
-// ?
+/* ? */
 void STlib_initNum(st_number_t* n, int x, int y, patch_t** pl, int* num, doom_boolean* on, int width)
 {
     n->x = x;
@@ -64,11 +64,11 @@ void STlib_initNum(st_number_t* n, int x, int y, patch_t** pl, int* num, doom_bo
     n->p = pl;
 }
 
-// 
-// A fairly efficient way to draw a number
-//  based on differences from the old number.
-// Note: worth the trouble?
-//
+/*  */
+/* A fairly efficient way to draw a number */
+/*  based on differences from the old number. */
+/* Note: worth the trouble? */
+/* */
 void STlib_drawNum(st_number_t* n, doom_boolean refresh)
 {
     int numdigits = n->width;
@@ -94,7 +94,7 @@ void STlib_drawNum(st_number_t* n, doom_boolean refresh)
         num = -num;
     }
 
-    // clear the area
+    /* clear the area */
     x = n->x - numdigits * w;
 
     if (n->y - ST_Y < 0)
@@ -102,17 +102,17 @@ void STlib_drawNum(st_number_t* n, doom_boolean refresh)
 
     V_CopyRect(x, n->y - ST_Y, STLIB_BG, w * numdigits, h, x, n->y, STLIB_FG);
 
-    // if non-number, do not draw it
+    /* if non-number, do not draw it */
     if (num == 1994)
         return;
 
     x = n->x;
 
-    // in the special case of 0, you draw 0
+    /* in the special case of 0, you draw 0 */
     if (!num)
         V_DrawPatch(x - w, n->y, STLIB_FG, n->p[0]);
 
-    // draw the new number
+    /* draw the new number */
     while (num && numdigits--)
     {
         x -= w;
@@ -120,18 +120,18 @@ void STlib_drawNum(st_number_t* n, doom_boolean refresh)
         num /= 10;
     }
 
-    // draw a minus sign if necessary
+    /* draw a minus sign if necessary */
     if (neg)
         V_DrawPatch(x - 8, n->y, STLIB_FG, sttminus);
 }
 
-//
+/* */
 void STlib_updateNum(st_number_t* n, doom_boolean refresh)
 {
     if (*n->on) STlib_drawNum(n, refresh);
 }
 
-//
+/* */
 void STlib_initPercent(st_percent_t* p, int x, int y, patch_t** pl, int* num, doom_boolean* on, patch_t* percent)
 {
     STlib_initNum(&p->n, x, y, pl, num, on, 3);

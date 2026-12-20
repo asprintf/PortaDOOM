@@ -1,25 +1,25 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Floor animation: raising stairs.
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Floor animation: raising stairs. */
+/* */
+/*----------------------------------------------------------------------------- */
 
 
 #include "doom_config.h"
@@ -28,18 +28,18 @@
 #include "doomdef.h"
 #include "p_local.h"
 #include "s_sound.h"
-#include "doomstat.h" // State.
-#include "r_state.h" // State.
-#include "sounds.h" // Data.
+#include "doomstat.h" /* State. */
+#include "r_state.h" /* State. */
+#include "sounds.h" /* Data. */
 
 
-//
-// FLOORS
-//
+/* */
+/* FLOORS */
+/* */
 
-//
-// Move a plane (floor or ceiling) and check for crushing
-//
+/* */
+/* Move a plane (floor or ceiling) and check for crushing */
+/* */
 result_e T_MovePlane(sector_t* sector,
                      fixed_t speed,
                      fixed_t dest,
@@ -53,11 +53,11 @@ result_e T_MovePlane(sector_t* sector,
     switch (floorOrCeiling)
     {
         case 0:
-            // FLOOR
+            /* FLOOR */
             switch (direction)
             {
                 case -1:
-                    // DOWN
+                    /* DOWN */
                     if (sector->floorheight - speed < dest)
                     {
                         lastpos = sector->floorheight;
@@ -67,7 +67,7 @@ result_e T_MovePlane(sector_t* sector,
                         {
                             sector->floorheight = lastpos;
                             P_ChangeSector(sector, crush);
-                            //return crushed;
+                            /*return crushed; */
                         }
                         return pastdest;
                     }
@@ -86,7 +86,7 @@ result_e T_MovePlane(sector_t* sector,
                     break;
 
                 case 1:
-                    // UP
+                    /* UP */
                     if (sector->floorheight + speed > dest)
                     {
                         lastpos = sector->floorheight;
@@ -96,13 +96,13 @@ result_e T_MovePlane(sector_t* sector,
                         {
                             sector->floorheight = lastpos;
                             P_ChangeSector(sector, crush);
-                            //return crushed;
+                            /*return crushed; */
                         }
                         return pastdest;
                     }
                     else
                     {
-                        // COULD GET CRUSHED
+                        /* COULD GET CRUSHED */
                         lastpos = sector->floorheight;
                         sector->floorheight += speed;
                         flag = P_ChangeSector(sector, crush);
@@ -120,11 +120,11 @@ result_e T_MovePlane(sector_t* sector,
             break;
 
         case 1:
-            // CEILING
+            /* CEILING */
             switch (direction)
             {
                 case -1:
-                    // DOWN
+                    /* DOWN */
                     if (sector->ceilingheight - speed < dest)
                     {
                         lastpos = sector->ceilingheight;
@@ -135,13 +135,13 @@ result_e T_MovePlane(sector_t* sector,
                         {
                             sector->ceilingheight = lastpos;
                             P_ChangeSector(sector, crush);
-                            //return crushed;
+                            /*return crushed; */
                         }
                         return pastdest;
                     }
                     else
                     {
-                        // COULD GET CRUSHED
+                        /* COULD GET CRUSHED */
                         lastpos = sector->ceilingheight;
                         sector->ceilingheight -= speed;
                         flag = P_ChangeSector(sector, crush);
@@ -158,7 +158,7 @@ result_e T_MovePlane(sector_t* sector,
                     break;
 
                 case 1:
-                    // UP
+                    /* UP */
                     if (sector->ceilingheight + speed > dest)
                     {
                         lastpos = sector->ceilingheight;
@@ -168,7 +168,7 @@ result_e T_MovePlane(sector_t* sector,
                         {
                             sector->ceilingheight = lastpos;
                             P_ChangeSector(sector, crush);
-                            //return crushed;
+                            /*return crushed; */
                         }
                         return pastdest;
                     }
@@ -177,7 +177,7 @@ result_e T_MovePlane(sector_t* sector,
                         lastpos = sector->ceilingheight;
                         sector->ceilingheight += speed;
                         flag = P_ChangeSector(sector, crush);
-                        // UNUSED
+                        /* UNUSED */
 #if 0
                         if (flag == true)
                         {
@@ -196,9 +196,9 @@ result_e T_MovePlane(sector_t* sector,
 }
 
 
-//
-// MOVE A FLOOR TO IT'S DESTINATION (UP OR DOWN)
-//
+/* */
+/* MOVE A FLOOR TO IT'S DESTINATION (UP OR DOWN) */
+/* */
 void T_MoveFloor(floormove_t* floor)
 {
     result_e res;
@@ -246,9 +246,9 @@ void T_MoveFloor(floormove_t* floor)
 }
 
 
-//
-// HANDLE FLOOR TYPES
-//
+/* */
+/* HANDLE FLOOR TYPES */
+/* */
 int EV_DoFloor(line_t* line, floor_e floortype)
 {
     int secnum;
@@ -263,11 +263,11 @@ int EV_DoFloor(line_t* line, floor_e floortype)
     {
         sec = &sectors[secnum];
 
-        // ALREADY MOVING?  IF SO, KEEP GOING...
+        /* ALREADY MOVING?  IF SO, KEEP GOING... */
         if (sec->specialdata)
             continue;
 
-        // new floor thinker
+        /* new floor thinker */
         rtn = 1;
         floor = Z_Malloc(sizeof(*floor), PU_LEVSPEC, 0);
         P_AddThinker(&floor->thinker);
@@ -435,9 +435,9 @@ int EV_DoFloor(line_t* line, floor_e floortype)
 }
 
 
-//
-// BUILD A STAIRCASE!
-//
+/* */
+/* BUILD A STAIRCASE! */
+/* */
 int EV_BuildStairs(line_t* line, stair_e type)
 {
     int secnum;
@@ -462,11 +462,11 @@ int EV_BuildStairs(line_t* line, stair_e type)
     {
         sec = &sectors[secnum];
 
-        // ALREADY MOVING?  IF SO, KEEP GOING...
+        /* ALREADY MOVING?  IF SO, KEEP GOING... */
         if (sec->specialdata)
             continue;
 
-        // new floor thinker
+        /* new floor thinker */
         rtn = 1;
         floor = Z_Malloc(sizeof(*floor), PU_LEVSPEC, 0);
         P_AddThinker(&floor->thinker);
@@ -491,9 +491,9 @@ int EV_BuildStairs(line_t* line, stair_e type)
 
         texture = sec->floorpic;
 
-        // Find next sector to raise
-        // 1.        Find 2-sided line with same sector side[0]
-        // 2.        Other side is the next sector to raise
+        /* Find next sector to raise */
+        /* 1.        Find 2-sided line with same sector side[0] */
+        /* 2.        Other side is the next sector to raise */
         do
         {
             ok = 0;

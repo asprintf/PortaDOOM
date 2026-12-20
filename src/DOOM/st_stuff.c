@@ -1,27 +1,27 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:
-//        Status bar code.
-//        Does the face/direction indicator animatin.
-//        Does palette indicators as well (red pain/berserk, bright pickup)
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION: */
+/*        Status bar code. */
+/*        Does the face/direction indicator animatin. */
+/*        Does palette indicators as well (red pain/berserk, bright pickup) */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #include "doom_config.h"
 
@@ -40,43 +40,43 @@
 #include "am_map.h"
 #include "m_cheat.h"
 #include "s_sound.h"
-#include "v_video.h" // Needs access to LFB.
-#include "doomstat.h" // State.
-#include "dstrings.h" // Data.
+#include "v_video.h" /* Needs access to LFB. */
+#include "doomstat.h" /* State. */
+#include "dstrings.h" /* Data. */
 #include "sounds.h"
 
-//
-// STATUS BAR DATA
-//
+/* */
+/* STATUS BAR DATA */
+/* */
 
-// Palette indices.
-// For damage/bonus red-/gold-shifts
+/* Palette indices. */
+/* For damage/bonus red-/gold-shifts */
 #define STARTREDPALS 1
 #define STARTBONUSPALS 9
 #define NUMREDPALS 8
 #define NUMBONUSPALS 4
-// Radiation suit, green shift.
+/* Radiation suit, green shift. */
 #define RADIATIONPAL 13
 
-// N/256*100% probability
-//  that the normal face state will change
+/* N/256*100% probability */
+/*  that the normal face state will change */
 #define ST_FACEPROBABILITY 96
 
-// For Responder
+/* For Responder */
 #define ST_TOGGLECHAT KEY_ENTER
 
-// Location of status bar
+/* Location of status bar */
 #define ST_X 0
 #define ST_X2 104
 
 #define ST_FX 143
 #define ST_FY 169
 
-// Should be set to patch width
-//  for tall numbers later on
+/* Should be set to patch width */
+/*  for tall numbers later on */
 #define ST_TALLNUMWIDTH (tallnum[0]->width)
 
-// Number of status faces.
+/* Number of status faces. */
 #define ST_NUMPAINFACES 5
 #define ST_NUMSTRAIGHTFACES 3
 #define ST_NUMTURNFACES 2
@@ -106,25 +106,25 @@
 
 #define ST_MUCHPAIN 20
 
-// Location and size of statistics,
-// justified according to widget type.
-// Problem is, within which space? STbar? Screen?
-// Note: this could be read in by a lump.
-//       Problem is, is the stuff rendered
-//       into a buffer,
-//       or into the frame buffer?
+/* Location and size of statistics, */
+/* justified according to widget type. */
+/* Problem is, within which space? STbar? Screen? */
+/* Note: this could be read in by a lump. */
+/*       Problem is, is the stuff rendered */
+/*       into a buffer, */
+/*       or into the frame buffer? */
 
-// AMMO number pos.
+/* AMMO number pos. */
 #define ST_AMMOWIDTH 3        
 #define ST_AMMOX 44
 #define ST_AMMOY 171
 
-// HEALTH number pos.
+/* HEALTH number pos. */
 #define ST_HEALTHWIDTH 3        
 #define ST_HEALTHX 90
 #define ST_HEALTHY 171
 
-// Weapon pos.
+/* Weapon pos. */
 #define ST_ARMSX 111
 #define ST_ARMSY 172
 #define ST_ARMSBGX 104
@@ -132,17 +132,17 @@
 #define ST_ARMSXSPACE 12
 #define ST_ARMSYSPACE 10
 
-// Frags pos.
+/* Frags pos. */
 #define ST_FRAGSX 138
 #define ST_FRAGSY 171        
 #define ST_FRAGSWIDTH 2
 
-// ARMOR number pos.
+/* ARMOR number pos. */
 #define ST_ARMORWIDTH 3
 #define ST_ARMORX 221
 #define ST_ARMORY 171
 
-// Key icon positions.
+/* Key icon positions. */
 #define ST_KEY0WIDTH 8
 #define ST_KEY0HEIGHT 5
 #define ST_KEY0X 239
@@ -154,7 +154,7 @@
 #define ST_KEY2X 239
 #define ST_KEY2Y 191
 
-// Ammunition counter.
+/* Ammunition counter. */
 #define ST_AMMO0WIDTH 3
 #define ST_AMMO0HEIGHT 6
 #define ST_AMMO0X 288
@@ -169,8 +169,8 @@
 #define ST_AMMO3X 288
 #define ST_AMMO3Y 185
 
-// Indicate maximum ammunition.
-// Only needed because backpack exists.
+/* Indicate maximum ammunition. */
+/* Only needed because backpack exists. */
 #define ST_MAXAMMO0WIDTH 3
 #define ST_MAXAMMO0HEIGHT 5
 #define ST_MAXAMMO0X 314
@@ -185,52 +185,52 @@
 #define ST_MAXAMMO3X 314
 #define ST_MAXAMMO3Y 185
 
-// pistol
+/* pistol */
 #define ST_WEAPON0X 110 
 #define ST_WEAPON0Y 172
 
-// shotgun
+/* shotgun */
 #define ST_WEAPON1X 122 
 #define ST_WEAPON1Y 172
 
-// chain gun
+/* chain gun */
 #define ST_WEAPON2X 134 
 #define ST_WEAPON2Y 172
 
-// missile launcher
+/* missile launcher */
 #define ST_WEAPON3X 110 
 #define ST_WEAPON3Y 181
 
-// plasma gun
+/* plasma gun */
 #define ST_WEAPON4X 122 
 #define ST_WEAPON4Y 181
 
- // bfg
+ /* bfg */
 #define ST_WEAPON5X 134
 #define ST_WEAPON5Y 181
 
-// WPNS title
+/* WPNS title */
 #define ST_WPNSX 109 
 #define ST_WPNSY 191
 
- // DETH title
+ /* DETH title */
 #define ST_DETHX 109
 #define ST_DETHY 191
 
-//Incoming messages window location
+/*Incoming messages window location */
 #define ST_MSGTEXTX 0
 #define ST_MSGTEXTY 0
-// Dimensions given in characters.
+/* Dimensions given in characters. */
 #define ST_MSGWIDTH 52
-// Or shall I say, in lines?
+/* Or shall I say, in lines? */
 #define ST_MSGHEIGHT 1
 
 #define ST_OUTTEXTX 0
 #define ST_OUTTEXTY 6
 
-// Width, in characters again.
+/* Width, in characters again. */
 #define ST_OUTWIDTH 52 
- // Height, in lines. 
+ /* Height, in lines.  */
 #define ST_OUTHEIGHT 1
 
 #define ST_MAPWIDTH (doom_strlen(mapnames[(gameepisode - 1) * 9 + (gamemap - 1)]))
@@ -241,54 +241,54 @@
 #define ST_MAPHEIGHT 1
 
 
-static player_t* plyr; // main player in game
-static doom_boolean st_firsttime; // ST_Start() has just been called
-static int veryfirsttime = 1; // used to execute ST_Init() only once
-static int lu_palette; // lump number for PLAYPAL
-static unsigned int st_clock; // used for timing
-static int st_msgcounter = 0; // used for making messages go away
-static st_chatstateenum_t st_chatstate; // used when in chat
-static st_stateenum_t st_gamestate; // whether in automap or first-person
-static doom_boolean st_statusbaron; // whether left-side main status bar is active
-static doom_boolean st_chat; // whether status bar chat is active
-static doom_boolean st_oldchat; // value of st_chat before message popped up
-static doom_boolean st_cursoron; // whether chat window has the cursor on
-static doom_boolean st_notdeathmatch; // !deathmatch
-static doom_boolean st_armson; // !deathmatch && st_statusbaron
-static doom_boolean st_fragson; // !deathmatch
-static patch_t* sbar; // main bar left
-static patch_t* tallnum[10]; // 0-9, tall numbers
-static patch_t* tallpercent; // tall % sign
-static patch_t* shortnum[10]; // 0-9, short, yellow (,different!) numbers
-static patch_t* keys[NUMCARDS]; // 3 key-cards, 3 skulls
-static patch_t* faces[ST_NUMFACES]; // face status patches
-static patch_t* faceback; // face background
-static patch_t* armsbg; // main bar right
-static patch_t* arms[6][2]; // weapon ownership patches
-static st_number_t w_ready; // ready-weapon widget
-static st_number_t w_frags; // in deathmatch only, summary of frags stats
-static st_percent_t w_health; // health widget
-static st_binicon_t w_armsbg; // arms background
-static st_multicon_t w_arms[6]; // weapon ownership widgets
-static st_multicon_t w_faces; // face status widget
-static st_multicon_t w_keyboxes[3]; // keycard widgets
-static st_percent_t w_armor; // armor widget
-static st_number_t w_ammo[4]; // ammo widgets
-static st_number_t w_maxammo[4]; // max ammo widgets
-static int st_fragscount; // number of frags so far in deathmatch
-static int st_oldhealth = -1; // used to use appopriately pained face
-static doom_boolean oldweaponsowned[NUMWEAPONS]; // used for evil grin
-static int st_facecount = 0; // count until face changes
-static int st_faceindex = 0; // current face index, used by w_faces
-static int keyboxes[3]; // holds key-type for each key box on bar
-static int st_randomnumber; // a random number per tick
+static player_t* plyr; /* main player in game */
+static doom_boolean st_firsttime; /* ST_Start() has just been called */
+static int veryfirsttime = 1; /* used to execute ST_Init() only once */
+static int lu_palette; /* lump number for PLAYPAL */
+static unsigned int st_clock; /* used for timing */
+static int st_msgcounter = 0; /* used for making messages go away */
+static st_chatstateenum_t st_chatstate; /* used when in chat */
+static st_stateenum_t st_gamestate; /* whether in automap or first-person */
+static doom_boolean st_statusbaron; /* whether left-side main status bar is active */
+static doom_boolean st_chat; /* whether status bar chat is active */
+static doom_boolean st_oldchat; /* value of st_chat before message popped up */
+static doom_boolean st_cursoron; /* whether chat window has the cursor on */
+static doom_boolean st_notdeathmatch; /* !deathmatch */
+static doom_boolean st_armson; /* !deathmatch && st_statusbaron */
+static doom_boolean st_fragson; /* !deathmatch */
+static patch_t* sbar; /* main bar left */
+static patch_t* tallnum[10]; /* 0-9, tall numbers */
+static patch_t* tallpercent; /* tall % sign */
+static patch_t* shortnum[10]; /* 0-9, short, yellow (,different!) numbers */
+static patch_t* keys[NUMCARDS]; /* 3 key-cards, 3 skulls */
+static patch_t* faces[ST_NUMFACES]; /* face status patches */
+static patch_t* faceback; /* face background */
+static patch_t* armsbg; /* main bar right */
+static patch_t* arms[6][2]; /* weapon ownership patches */
+static st_number_t w_ready; /* ready-weapon widget */
+static st_number_t w_frags; /* in deathmatch only, summary of frags stats */
+static st_percent_t w_health; /* health widget */
+static st_binicon_t w_armsbg; /* arms background */
+static st_multicon_t w_arms[6]; /* weapon ownership widgets */
+static st_multicon_t w_faces; /* face status widget */
+static st_multicon_t w_keyboxes[3]; /* keycard widgets */
+static st_percent_t w_armor; /* armor widget */
+static st_number_t w_ammo[4]; /* ammo widgets */
+static st_number_t w_maxammo[4]; /* max ammo widgets */
+static int st_fragscount; /* number of frags so far in deathmatch */
+static int st_oldhealth = -1; /* used to use appopriately pained face */
+static doom_boolean oldweaponsowned[NUMWEAPONS]; /* used for evil grin */
+static int st_facecount = 0; /* count until face changes */
+static int st_faceindex = 0; /* current face index, used by w_faces */
+static int keyboxes[3]; /* holds key-type for each key box on bar */
+static int st_randomnumber; /* a random number per tick */
 static int st_palette = 0;
 static doom_boolean st_stopped = true;
 
 
-// Massive bunches of cheat shit
-//  to keep it from being easy to figure them out.
-// Yeah, right...
+/* Massive bunches of cheat shit */
+/*  to keep it from being easy to figure them out. */
+/* Yeah, right... */
 unsigned char cheat_mus_seq[] =
 {
     0xb2, 0x26, 0xb6, 0xae, 0xea, 1, 0, 0, 0xff
@@ -296,60 +296,60 @@ unsigned char cheat_mus_seq[] =
 
 unsigned char cheat_choppers_seq[] =
 {
-    0xb2, 0x26, 0xe2, 0x32, 0xf6, 0x2a, 0x2a, 0xa6, 0x6a, 0xea, 0xff // id...
+    0xb2, 0x26, 0xe2, 0x32, 0xf6, 0x2a, 0x2a, 0xa6, 0x6a, 0xea, 0xff /* id... */
 };
 
 unsigned char cheat_god_seq[] =
 {
-    0xb2, 0x26, 0x26, 0xaa, 0x26, 0xff  // iddqd
+    0xb2, 0x26, 0x26, 0xaa, 0x26, 0xff  /* iddqd */
 };
 
 unsigned char cheat_ammo_seq[] =
 {
-    0xb2, 0x26, 0xf2, 0x66, 0xa2, 0xff        // idkfa
+    0xb2, 0x26, 0xf2, 0x66, 0xa2, 0xff        /* idkfa */
 };
 
 unsigned char cheat_ammonokey_seq[] =
 {
-    0xb2, 0x26, 0x66, 0xa2, 0xff        // idfa
+    0xb2, 0x26, 0x66, 0xa2, 0xff        /* idfa */
 };
 
-// Smashing Pumpkins Into Samml Piles Of Putried Debris. 
+/* Smashing Pumpkins Into Samml Piles Of Putried Debris.  */
 unsigned char cheat_noclip_seq[] =
 {
-    0xb2, 0x26, 0xea, 0x2a, 0xb2,        // idspispopd
+    0xb2, 0x26, 0xea, 0x2a, 0xb2,        /* idspispopd */
     0xea, 0x2a, 0xf6, 0x2a, 0x26, 0xff
 };
 
-//
+/* */
 unsigned char cheat_commercial_noclip_seq[] =
 {
-    0xb2, 0x26, 0xe2, 0x36, 0xb2, 0x2a, 0xff        // idclip
+    0xb2, 0x26, 0xe2, 0x36, 0xb2, 0x2a, 0xff        /* idclip */
 };
 
 unsigned char cheat_powerup_seq[7][10] =
 {
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x6e, 0xff },         // beholdv
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xea, 0xff },         // beholds
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xb2, 0xff },         // beholdi
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x6a, 0xff },         // beholdr
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xa2, 0xff },         // beholda
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x36, 0xff },         // beholdl
-    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xff }                // behold
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x6e, 0xff },         /* beholdv */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xea, 0xff },         /* beholds */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xb2, 0xff },         /* beholdi */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x6a, 0xff },         /* beholdr */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xa2, 0xff },         /* beholda */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0x36, 0xff },         /* beholdl */
+    { 0xb2, 0x26, 0x62, 0xa6, 0x32, 0xf6, 0x36, 0x26, 0xff }                /* behold */
 };
 
 unsigned char cheat_clev_seq[] =
 {
-    0xb2, 0x26,  0xe2, 0x36, 0xa6, 0x6e, 1, 0, 0, 0xff        // idclev
+    0xb2, 0x26,  0xe2, 0x36, 0xa6, 0x6e, 1, 0, 0, 0xff        /* idclev */
 };
 
-// my position cheat
+/* my position cheat */
 unsigned char cheat_mypos_seq[] =
 {
-    0xb2, 0x26, 0xb6, 0xba, 0x2a, 0xf6, 0xea, 0xff        // idmypos
+    0xb2, 0x26, 0xb6, 0xba, 0x2a, 0xf6, 0xea, 0xff        /* idmypos */
 };
 
-// Now what?
+/* Now what? */
 cheatseq_t cheat_mus = { cheat_mus_seq, 0 };
 cheatseq_t cheat_god = { cheat_god_seq, 0 };
 cheatseq_t cheat_ammo = { cheat_ammo_seq, 0 };
@@ -380,9 +380,9 @@ extern int doom_flags;
 void ST_Stop(void);
 
 
-//
-// STATUS BAR CODE
-//
+/* */
+/* STATUS BAR CODE */
+/* */
 
 void ST_refreshBackground(void)
 {
@@ -398,13 +398,13 @@ void ST_refreshBackground(void)
 }
 
 
-// Respond to keyboard input events,
-//  intercept cheats.
+/* Respond to keyboard input events, */
+/*  intercept cheats. */
 doom_boolean ST_Responder(event_t* ev)
 {
     int i;
 
-    // Filter automap on/off.
+    /* Filter automap on/off. */
     if (ev->type == ev_keyup
         && ((ev->data1 & 0xffff0000) == AM_MSGHEADER))
     {
@@ -416,21 +416,21 @@ doom_boolean ST_Responder(event_t* ev)
                 break;
 
             case AM_MSGEXITED:
-                //        doom_print("AM exited\n");
+                /*        doom_print("AM exited\n"); */
                 st_gamestate = FirstPersonState;
                 break;
         }
     }
 
-    // if a user keypress...
+    /* if a user keypress... */
     else if (ev->type == ev_keydown)
     {
         if (!netgame)
         {
-            // b. - enabled for more debug fun.
-            // if (gameskill != sk_nightmare) {
+            /* b. - enabled for more debug fun. */
+            /* if (gameskill != sk_nightmare) { */
 
-            // 'dqd' cheat for toggleable god mode
+            /* 'dqd' cheat for toggleable god mode */
             if (cht_CheckCheat(&cheat_god, ev->data1))
             {
                 plyr->cheats ^= CF_GODMODE;
@@ -445,7 +445,7 @@ doom_boolean ST_Responder(event_t* ev)
                 else
                     plyr->message = STSTR_DQDOFF;
             }
-            // 'fa' cheat for killer fucking arsenal
+            /* 'fa' cheat for killer fucking arsenal */
             else if (cht_CheckCheat(&cheat_ammonokey, ev->data1))
             {
                 plyr->armorpoints = 200;
@@ -459,7 +459,7 @@ doom_boolean ST_Responder(event_t* ev)
 
                 plyr->message = STSTR_FAADDED;
             }
-            // 'kfa' cheat for key full ammo
+            /* 'kfa' cheat for key full ammo */
             else if (cht_CheckCheat(&cheat_ammo, ev->data1))
             {
                 plyr->armorpoints = 200;
@@ -476,7 +476,7 @@ doom_boolean ST_Responder(event_t* ev)
 
                 plyr->message = STSTR_KFAADDED;
             }
-            // 'mus' cheat for changing music
+            /* 'mus' cheat for changing music */
             else if (cht_CheckCheat(&cheat_mus, ev->data1))
             {
                 char buf[3];
@@ -504,8 +504,8 @@ doom_boolean ST_Responder(event_t* ev)
                         S_ChangeMusic(musnum, 1);
                 }
             }
-            // Simplified, accepting both "noclip" and "idspispopd".
-            // no clipping mode cheat
+            /* Simplified, accepting both "noclip" and "idspispopd". */
+            /* no clipping mode cheat */
             else if (cht_CheckCheat(&cheat_noclip, ev->data1)
                      || cht_CheckCheat(&cheat_commercial_noclip, ev->data1))
             {
@@ -516,7 +516,7 @@ doom_boolean ST_Responder(event_t* ev)
                 else
                     plyr->message = STSTR_NCOFF;
             }
-            // 'behold?' power-up cheats
+            /* 'behold?' power-up cheats */
             for (i = 0; i < 6; i++)
             {
                 if (cht_CheckCheat(&cheat_powerup[i], ev->data1))
@@ -532,26 +532,26 @@ doom_boolean ST_Responder(event_t* ev)
                 }
             }
 
-            // 'behold' power-up menu
+            /* 'behold' power-up menu */
             if (cht_CheckCheat(&cheat_powerup[6], ev->data1))
             {
                 plyr->message = STSTR_BEHOLD;
             }
-            // 'choppers' invulnerability & chainsaw
+            /* 'choppers' invulnerability & chainsaw */
             else if (cht_CheckCheat(&cheat_choppers, ev->data1))
             {
                 plyr->weaponowned[wp_chainsaw] = true;
                 plyr->powers[pw_invulnerability] = true;
                 plyr->message = STSTR_CHOPPERS;
             }
-            // 'mypos' for player position
+            /* 'mypos' for player position */
             else if (cht_CheckCheat(&cheat_mypos, ev->data1))
             {
                 static char buf[ST_MSGWIDTH];
-                //doom_sprintf(buf, "ang=0x%x;x,y=(0x%x,0x%x)",
-                //        players[consoleplayer].mo->angle,
-                //        players[consoleplayer].mo->x,
-                //        players[consoleplayer].mo->y);
+                /*doom_sprintf(buf, "ang=0x%x;x,y=(0x%x,0x%x)", */
+                /*        players[consoleplayer].mo->angle, */
+                /*        players[consoleplayer].mo->x, */
+                /*        players[consoleplayer].mo->y); */
                 doom_strcpy(buf, "ang=0x");
                 doom_concat(buf, doom_itoa(players[consoleplayer].mo->angle, 16));
                 doom_concat(buf, ";x,y=(0x");
@@ -563,7 +563,7 @@ doom_boolean ST_Responder(event_t* ev)
             }
         }
 
-        // 'clev' change-level cheat
+        /* 'clev' change-level cheat */
         if (cht_CheckCheat(&cheat_clev, ev->data1))
         {
             char buf[3];
@@ -583,14 +583,14 @@ doom_boolean ST_Responder(event_t* ev)
                 map = buf[1] - '0';
             }
 
-            // Catch invalid maps.
+            /* Catch invalid maps. */
             if (epsd < 1)
                 return false;
 
             if (map < 1)
                 return false;
 
-            // Ohmygod - this is not going to work.
+            /* Ohmygod - this is not going to work. */
             if ((gamemode == retail)
                 && ((epsd > 4) || (map > 9)))
                 return false;
@@ -607,7 +607,7 @@ doom_boolean ST_Responder(event_t* ev)
                 && ((epsd > 1) || (map > 34)))
                 return false;
 
-            // So be it.
+            /* So be it. */
             plyr->message = STSTR_CLEV;
             G_DeferedInitNew(gameskill, epsd, map);
         }
@@ -633,12 +633,12 @@ int ST_calcPainOffset(void)
 }
 
 
-//
-// This is a not-very-pretty routine which handles
-//  the face states and their timing.
-// the precedence of expressions is:
-//  dead > evil grin > turned head > straight ahead
-//
+/* */
+/* This is a not-very-pretty routine which handles */
+/*  the face states and their timing. */
+/* the precedence of expressions is: */
+/*  dead > evil grin > turned head > straight ahead */
+/* */
 void ST_updateFaceWidget(void)
 {
     int             i;
@@ -650,7 +650,7 @@ void ST_updateFaceWidget(void)
 
     if (priority < 10)
     {
-        // dead
+        /* dead */
         if (!plyr->health)
         {
             priority = 9;
@@ -663,7 +663,7 @@ void ST_updateFaceWidget(void)
     {
         if (plyr->bonuscount)
         {
-            // picking up bonus
+            /* picking up bonus */
             doevilgrin = false;
 
             for (i = 0; i < NUMWEAPONS; i++)
@@ -676,7 +676,7 @@ void ST_updateFaceWidget(void)
             }
             if (doevilgrin)
             {
-                // evil grin if just picked up weapon
+                /* evil grin if just picked up weapon */
                 priority = 8;
                 st_facecount = ST_EVILGRINCOUNT;
                 st_faceindex = ST_calcPainOffset() + ST_EVILGRINOFFSET;
@@ -691,7 +691,7 @@ void ST_updateFaceWidget(void)
             && plyr->attacker
             && plyr->attacker != plyr->mo)
         {
-            // being attacked
+            /* being attacked */
             priority = 7;
 
             if (plyr->health - st_oldhealth > ST_MUCHPAIN)
@@ -708,16 +708,16 @@ void ST_updateFaceWidget(void)
 
                 if (badguyangle > plyr->mo->angle)
                 {
-                    // whether right or left
+                    /* whether right or left */
                     diffang = badguyangle - plyr->mo->angle;
                     i = diffang > ANG180;
                 }
                 else
                 {
-                    // whether left or right
+                    /* whether left or right */
                     diffang = plyr->mo->angle - badguyangle;
                     i = diffang <= ANG180;
-                } // confusing, aint it?
+                } /* confusing, aint it? */
 
 
                 st_facecount = ST_TURNCOUNT;
@@ -725,17 +725,17 @@ void ST_updateFaceWidget(void)
 
                 if (diffang < ANG45)
                 {
-                    // head-on    
+                    /* head-on     */
                     st_faceindex += ST_RAMPAGEOFFSET;
                 }
                 else if (i)
                 {
-                    // turn face right
+                    /* turn face right */
                     st_faceindex += ST_TURNOFFSET;
                 }
                 else
                 {
-                    // turn face left
+                    /* turn face left */
                     st_faceindex += ST_TURNOFFSET + 1;
                 }
             }
@@ -744,7 +744,7 @@ void ST_updateFaceWidget(void)
 
     if (priority < 7)
     {
-        // getting hurt because of your own damn stupidity
+        /* getting hurt because of your own damn stupidity */
         if (plyr->damagecount)
         {
             if (plyr->health - st_oldhealth > ST_MUCHPAIN)
@@ -766,7 +766,7 @@ void ST_updateFaceWidget(void)
 
     if (priority < 6)
     {
-        // rapid firing
+        /* rapid firing */
         if (plyr->attackdown)
         {
             if (lastattackdown == -1)
@@ -786,7 +786,7 @@ void ST_updateFaceWidget(void)
 
     if (priority < 5)
     {
-        // invulnerability
+        /* invulnerability */
         if ((plyr->cheats & CF_GODMODE)
             || plyr->powers[pw_invulnerability])
         {
@@ -797,7 +797,7 @@ void ST_updateFaceWidget(void)
         }
     }
 
-    // look left or look right if the facecount has timed out
+    /* look left or look right if the facecount has timed out */
     if (!st_facecount)
     {
         st_faceindex = ST_calcPainOffset() + (st_randomnumber % 3);
@@ -811,7 +811,7 @@ void ST_updateFaceWidget(void)
 
 void ST_updateWidgets(void)
 {
-    static int  largeammo = 1994; // means "n/a"
+    static int  largeammo = 1994; /* means "n/a" */
     int         i;
 
     if (weaponinfo[plyr->readyweapon].ammo == am_noammo)
@@ -821,7 +821,7 @@ void ST_updateWidgets(void)
 
     w_ready.data = plyr->readyweapon;
 
-    // update keycard multiple widgets
+    /* update keycard multiple widgets */
     for (i = 0; i < 3; i++)
     {
         keyboxes[i] = plyr->cards[i] ? i : -1;
@@ -830,16 +830,16 @@ void ST_updateWidgets(void)
             keyboxes[i] = i + 3;
     }
 
-    // refresh everything if this is him coming back to life
+    /* refresh everything if this is him coming back to life */
     ST_updateFaceWidget();
 
-    // used by the w_armsbg widget
+    /* used by the w_armsbg widget */
     st_notdeathmatch = !deathmatch;
 
-    // used by w_arms[] widgets
+    /* used by w_arms[] widgets */
     st_armson = st_statusbaron && !deathmatch;
 
-    // used by w_frags widget
+    /* used by w_frags widget */
     st_fragson = deathmatch && st_statusbaron;
     st_fragscount = 0;
 
@@ -851,7 +851,7 @@ void ST_updateWidgets(void)
             st_fragscount -= plyr->frags[i];
     }
 
-    // get rid of chat window if up because of message
+    /* get rid of chat window if up because of message */
     if (!--st_msgcounter)
         st_chat = st_oldchat;
 }
@@ -877,7 +877,7 @@ void ST_doPaletteStuff(void)
 
     if (plyr->powers[pw_strength])
     {
-        // slowly fade the berzerk out
+        /* slowly fade the berzerk out */
         bzc = 12 - (plyr->powers[pw_strength] >> 6);
 
         if (bzc > cnt)
@@ -923,10 +923,10 @@ void ST_drawWidgets(doom_boolean refresh)
 {
     int i;
 
-    // used by w_arms[] widgets
+    /* used by w_arms[] widgets */
     st_armson = st_statusbaron && !deathmatch;
 
-    // used by w_frags widget
+    /* used by w_frags widget */
     st_fragson = deathmatch && st_statusbaron;
 
     STlib_updateNum(&w_ready, refresh);
@@ -958,17 +958,17 @@ void ST_doRefresh(void)
 {
     st_firsttime = false;
 
-    // draw status bar background to off-screen buff
+    /* draw status bar background to off-screen buff */
     ST_refreshBackground();
 
-    // and refresh all widgets
+    /* and refresh all widgets */
     ST_drawWidgets(true);
 }
 
 
 void ST_diffDraw(void)
 {
-    // update all widgets
+    /* update all widgets */
     ST_drawWidgets(false);
 }
 
@@ -978,10 +978,10 @@ void ST_Drawer(doom_boolean fullscreen, doom_boolean refresh)
     st_statusbaron = (!fullscreen) || automapactive;
     st_firsttime = st_firsttime || refresh;
 
-    // Do red-/gold-shifts from damage/items
+    /* Do red-/gold-shifts from damage/items */
     ST_doPaletteStuff();
 
-    // If just after ST_Start(), refresh all
+    /* If just after ST_Start(), refresh all */
     if (doom_flags & DOOM_FLAG_MENU_DARKEN_BG)
     {
         ST_doRefresh();
@@ -989,7 +989,7 @@ void ST_Drawer(doom_boolean fullscreen, doom_boolean refresh)
     else
     {
         if (st_firsttime) ST_doRefresh();
-        // Otherwise, update as little as possible
+        /* Otherwise, update as little as possible */
         else ST_diffDraw();
     }
 }
@@ -1003,90 +1003,90 @@ void ST_loadGraphics(void)
 
     char namebuf[9];
 
-    // Load the numbers, tall and short
+    /* Load the numbers, tall and short */
     for (i = 0; i < 10; i++)
     {
-        //doom_sprintf(namebuf, "STTNUM%d", i);
+        /*doom_sprintf(namebuf, "STTNUM%d", i); */
         doom_strcpy(namebuf, "STTNUM");
         doom_concat(namebuf, doom_itoa(i, 10));
         tallnum[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
 
-        //doom_sprintf(namebuf, "STYSNUM%d", i);
+        /*doom_sprintf(namebuf, "STYSNUM%d", i); */
         doom_strcpy(namebuf, "STYSNUM");
         doom_concat(namebuf, doom_itoa(i, 10));
         shortnum[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
     }
 
-    // Load percent key.
-    //Note: why not load STMINUS here, too?
+    /* Load percent key. */
+    /*Note: why not load STMINUS here, too? */
     tallpercent = (patch_t*)W_CacheLumpName("STTPRCNT", PU_STATIC);
 
-    // key cards
+    /* key cards */
     for (i = 0; i < NUMCARDS; i++)
     {
-        //doom_sprintf(namebuf, "STKEYS%d", i);
+        /*doom_sprintf(namebuf, "STKEYS%d", i); */
         doom_strcpy(namebuf, "STKEYS");
         doom_concat(namebuf, doom_itoa(i, 10));
         keys[i] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
     }
 
-    // arms background
+    /* arms background */
     armsbg = (patch_t*)W_CacheLumpName("STARMS", PU_STATIC);
 
-    // arms ownership widgets
+    /* arms ownership widgets */
     for (i = 0; i < 6; i++)
     {
-        //doom_sprintf(namebuf, "STGNUM%d", i + 2);
+        /*doom_sprintf(namebuf, "STGNUM%d", i + 2); */
         doom_strcpy(namebuf, "STGNUM");
         doom_concat(namebuf, doom_itoa(i + 2, 10));
 
-        // gray #
+        /* gray # */
         arms[i][0] = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
 
-        // yellow #
+        /* yellow # */
         arms[i][1] = shortnum[i + 2];
     }
 
-    // face backgrounds for different color players
-    //doom_sprintf(namebuf, "STFB%d", consoleplayer);
+    /* face backgrounds for different color players */
+    /*doom_sprintf(namebuf, "STFB%d", consoleplayer); */
     doom_strcpy(namebuf, "STFB");
     doom_concat(namebuf, doom_itoa(consoleplayer, 10));
     faceback = (patch_t*)W_CacheLumpName(namebuf, PU_STATIC);
 
-    // status bar background bits
+    /* status bar background bits */
     sbar = (patch_t*)W_CacheLumpName("STBAR", PU_STATIC);
 
-    // face states
+    /* face states */
     facenum = 0;
     for (i = 0; i < ST_NUMPAINFACES; i++)
     {
         for (j = 0; j < ST_NUMSTRAIGHTFACES; j++)
         {
-            //doom_sprintf(namebuf, "STFST%d%d", i, j);
+            /*doom_sprintf(namebuf, "STFST%d%d", i, j); */
             doom_strcpy(namebuf, "STFST");
             doom_concat(namebuf, doom_itoa(i, 10));
             doom_concat(namebuf, doom_itoa(j, 10));
             faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
         }
-        //doom_sprintf(namebuf, "STFTR%d0", i);        // turn right
+        /*doom_sprintf(namebuf, "STFTR%d0", i);        // turn right */
         doom_strcpy(namebuf, "STFTR");
         doom_concat(namebuf, doom_itoa(i, 10));
         doom_concat(namebuf, "0");
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        //doom_sprintf(namebuf, "STFTL%d0", i);        // turn left
+        /*doom_sprintf(namebuf, "STFTL%d0", i);        // turn left */
         doom_strcpy(namebuf, "STFTL");
         doom_concat(namebuf, doom_itoa(i, 10));
         doom_concat(namebuf, "0");
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        //doom_sprintf(namebuf, "STFOUCH%d", i);        // ouch!
+        /*doom_sprintf(namebuf, "STFOUCH%d", i);        // ouch! */
         doom_strcpy(namebuf, "STFOUCH");
         doom_concat(namebuf, doom_itoa(i, 10));
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        //doom_sprintf(namebuf, "STFEVL%d", i);        // evil grin ;)
+        /*doom_sprintf(namebuf, "STFEVL%d", i);        // evil grin ;) */
         doom_strcpy(namebuf, "STFEVL");
         doom_concat(namebuf, doom_itoa(i, 10));
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
-        //doom_sprintf(namebuf, "STFKILL%d", i);        // pissed off
+        /*doom_sprintf(namebuf, "STFKILL%d", i);        // pissed off */
         doom_strcpy(namebuf, "STFKILL");
         doom_concat(namebuf, doom_itoa(i, 10));
         faces[facenum++] = W_CacheLumpName(namebuf, PU_STATIC);
@@ -1105,23 +1105,23 @@ void ST_unloadGraphics(void)
 {
     int i;
 
-    // unload the numbers, tall and short
+    /* unload the numbers, tall and short */
     for (i = 0; i < 10; i++)
     {
         Z_ChangeTag(tallnum[i], PU_CACHE);
         Z_ChangeTag(shortnum[i], PU_CACHE);
     }
-    // unload tall percent
+    /* unload tall percent */
     Z_ChangeTag(tallpercent, PU_CACHE);
 
-    // unload arms background
+    /* unload arms background */
     Z_ChangeTag(armsbg, PU_CACHE);
 
-    // unload gray #'s
+    /* unload gray #'s */
     for (i = 0; i < 6; i++)
         Z_ChangeTag(arms[i][0], PU_CACHE);
 
-    // unload the key cards
+    /* unload the key cards */
     for (i = 0; i < NUMCARDS; i++)
         Z_ChangeTag(keys[i], PU_CACHE);
 
@@ -1131,8 +1131,8 @@ void ST_unloadGraphics(void)
     for (i = 0; i < ST_NUMFACES; i++)
         Z_ChangeTag(faces[i], PU_CACHE);
 
-    // Note: nobody ain't seen no unloading
-    //   of stminus yet. Dude.
+    /* Note: nobody ain't seen no unloading */
+    /*   of stminus yet. Dude. */
 }
 
 void ST_unloadData(void)
@@ -1173,7 +1173,7 @@ void ST_createWidgets(void)
 {
     int i;
 
-    // ready weapon ammo
+    /* ready weapon ammo */
     STlib_initNum(&w_ready,
                   ST_AMMOX,
                   ST_AMMOY,
@@ -1182,10 +1182,10 @@ void ST_createWidgets(void)
                   &st_statusbaron,
                   ST_AMMOWIDTH);
 
-    // the last weapon type
+    /* the last weapon type */
     w_ready.data = plyr->readyweapon;
 
-    // health percentage
+    /* health percentage */
     STlib_initPercent(&w_health,
                       ST_HEALTHX,
                       ST_HEALTHY,
@@ -1194,7 +1194,7 @@ void ST_createWidgets(void)
                       &st_statusbaron,
                       tallpercent);
 
-    // arms background
+    /* arms background */
     STlib_initBinIcon(&w_armsbg,
                       ST_ARMSBGX,
                       ST_ARMSBGY,
@@ -1202,7 +1202,7 @@ void ST_createWidgets(void)
                       &st_notdeathmatch,
                       &st_statusbaron);
 
-    // weapons owned
+    /* weapons owned */
     for (i = 0; i < 6; i++)
     {
         STlib_initMultIcon(&w_arms[i],
@@ -1212,7 +1212,7 @@ void ST_createWidgets(void)
                            &st_armson);
     }
 
-    // frags sum
+    /* frags sum */
     STlib_initNum(&w_frags,
                   ST_FRAGSX,
                   ST_FRAGSY,
@@ -1221,7 +1221,7 @@ void ST_createWidgets(void)
                   &st_fragson,
                   ST_FRAGSWIDTH);
 
-    // faces
+    /* faces */
     STlib_initMultIcon(&w_faces,
                        ST_FACESX,
                        ST_FACESY,
@@ -1229,7 +1229,7 @@ void ST_createWidgets(void)
                        &st_faceindex,
                        &st_statusbaron);
 
-    // armor percentage - should be colored later
+    /* armor percentage - should be colored later */
     STlib_initPercent(&w_armor,
                       ST_ARMORX,
                       ST_ARMORY,
@@ -1237,7 +1237,7 @@ void ST_createWidgets(void)
                       &plyr->armorpoints,
                       &st_statusbaron, tallpercent);
 
-    // keyboxes 0-2
+    /* keyboxes 0-2 */
     STlib_initMultIcon(&w_keyboxes[0],
                        ST_KEY0X,
                        ST_KEY0Y,
@@ -1259,7 +1259,7 @@ void ST_createWidgets(void)
                        &keyboxes[2],
                        &st_statusbaron);
 
-    // ammo count (all four kinds)
+    /* ammo count (all four kinds) */
     STlib_initNum(&w_ammo[0],
                   ST_AMMO0X,
                   ST_AMMO0Y,
@@ -1292,7 +1292,7 @@ void ST_createWidgets(void)
                   &st_statusbaron,
                   ST_AMMO3WIDTH);
 
-    // max ammo count (all four kinds)
+    /* max ammo count (all four kinds) */
     STlib_initNum(&w_maxammo[0],
                   ST_MAXAMMO0X,
                   ST_MAXAMMO0Y,

@@ -1,24 +1,24 @@
-// Emacs style mode select   -*- C++ -*- 
-//-----------------------------------------------------------------------------
-//
-// $Id:$
-//
-// Copyright (C) 1993-1996 by id Software, Inc.
-//
-// This source is available for distribution and/or modification
-// only under the terms of the DOOM Source Code License as
-// published by id Software. All rights reserved.
-//
-// The source is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License
-// for more details.
-//
-// $Log:$
-//
-// DESCRIPTION:  Heads-up displays
-//
-//-----------------------------------------------------------------------------
+/* Emacs style mode select   -*- C++ -*-  */
+/*----------------------------------------------------------------------------- */
+/* */
+/* $Id:$ */
+/* */
+/* Copyright (C) 1993-1996 by id Software, Inc. */
+/* */
+/* This source is available for distribution and/or modification */
+/* only under the terms of the DOOM Source Code License as */
+/* published by id Software. All rights reserved. */
+/* */
+/* The source is distributed in the hope that it will be useful, */
+/* but WITHOUT ANY WARRANTY; without even the implied warranty of */
+/* FITNESS FOR A PARTICULAR PURPOSE. See the DOOM Source Code License */
+/* for more details. */
+/* */
+/* $Log:$ */
+/* */
+/* DESCRIPTION:  Heads-up displays */
+/* */
+/*----------------------------------------------------------------------------- */
 
 #include "doom_config.h"
 
@@ -32,13 +32,13 @@
 #include "w_wad.h"
 #include "s_sound.h"
 #include "doomstat.h"
-#include "dstrings.h" // Data.
+#include "dstrings.h" /* Data. */
 #include "sounds.h"
 
 
-//
-// Locally used constants, shortcuts.
-//
+/* */
+/* Locally used constants, shortcuts. */
+/* */
 #define HU_TITLE  (mapnames[(gameepisode-1)*9+gamemap-1])
 #define HU_TITLE2 (mapnames2[gamemap-1])
 #define HU_TITLEP (mapnamesp[gamemap-1])
@@ -101,34 +101,34 @@ const char french_shiftxform[] =
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
     31,
     ' ', '!', '"', '#', '$', '%', '&',
-    '"', // shift-'
+    '"', /* shift-' */
     '(', ')', '*', '+',
-    '?', // shift-,
-    '_', // shift--
-    '>', // shift-.
-    '?', // shift-/
-    '0', // shift-0
-    '1', // shift-1
-    '2', // shift-2
-    '3', // shift-3
-    '4', // shift-4
-    '5', // shift-5
-    '6', // shift-6
-    '7', // shift-7
-    '8', // shift-8
-    '9', // shift-9
+    '?', /* shift-, */
+    '_', /* shift-- */
+    '>', /* shift-. */
+    '?', /* shift-/ */
+    '0', /* shift-0 */
+    '1', /* shift-1 */
+    '2', /* shift-2 */
+    '3', /* shift-3 */
+    '4', /* shift-4 */
+    '5', /* shift-5 */
+    '6', /* shift-6 */
+    '7', /* shift-7 */
+    '8', /* shift-8 */
+    '9', /* shift-9 */
     '/',
-    '.', // shift-;
+    '.', /* shift-; */
     '<',
-    '+', // shift-=
+    '+', /* shift-= */
     '>', '?', '@',
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
     'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-    '[', // shift-[
-    '!', // shift-backslash - OH MY GOD DOES WATCOM SUCK
-    ']', // shift-]
+    '[', /* shift-[ */
+    '!', /* shift-backslash - OH MY GOD DOES WATCOM SUCK */
+    ']', /* shift-] */
     '"', '_',
-    '\'', // shift-`
+    '\'', /* shift-` */
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
     'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
     '{', '|', '}', '~', 127
@@ -143,34 +143,34 @@ const char english_shiftxform[] =
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
     31,
     ' ', '!', '"', '#', '$', '%', '&',
-    '"', // shift-'
+    '"', /* shift-' */
     '(', ')', '*', '+',
-    '<', // shift-,
-    '_', // shift--
-    '>', // shift-.
-    '?', // shift-/
-    ')', // shift-0
-    '!', // shift-1
-    '@', // shift-2
-    '#', // shift-3
-    '$', // shift-4
-    '%', // shift-5
-    '^', // shift-6
-    '&', // shift-7
-    '*', // shift-8
-    '(', // shift-9
+    '<', /* shift-, */
+    '_', /* shift-- */
+    '>', /* shift-. */
+    '?', /* shift-/ */
+    ')', /* shift-0 */
+    '!', /* shift-1 */
+    '@', /* shift-2 */
+    '#', /* shift-3 */
+    '$', /* shift-4 */
+    '%', /* shift-5 */
+    '^', /* shift-6 */
+    '&', /* shift-7 */
+    '*', /* shift-8 */
+    '(', /* shift-9 */
     ':',
-    ':', // shift-;
+    ':', /* shift-; */
     '<',
-    '+', // shift-=
+    '+', /* shift-= */
     '>', '?', '@',
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
     'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-    '[', // shift-[
-    '!', // shift-backslash - OH MY GOD DOES WATCOM SUCK
-    ']', // shift-]
+    '[', /* shift-[ */
+    '!', /* shift-backslash - OH MY GOD DOES WATCOM SUCK */
+    ']', /* shift-] */
     '"', '_',
-    '\'', // shift-`
+    '\'', /* shift-` */
     'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N',
     'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
     '{', '|', '}', '~', 127
@@ -191,7 +191,7 @@ char frenchKeyMap[128] =
     'P','A','R','S','T','U','V','Z','X','Y','W','^','\\','$','^',127
 };
 
-char chat_char; // remove later.
+char chat_char; /* remove later. */
 patch_t* hu_font[HU_FONTSIZE];
 doom_boolean chat_on;
 doom_boolean message_dontfuckwithme;
@@ -200,12 +200,12 @@ extern int showMessages;
 extern doom_boolean automapactive;
 
 
-//
-// Builtin map names.
-// The actual names can be found in DStrings.h.
-//
+/* */
+/* Builtin map names. */
+/* The actual names can be found in DStrings.h. */
+/* */
 
-char* mapnames[] = // DOOM shareware/registered/retail (Ultimate) names.
+char* mapnames[] = /* DOOM shareware/registered/retail (Ultimate) names. */
 {
 
     HUSTR_E1M1,
@@ -259,7 +259,7 @@ char* mapnames[] = // DOOM shareware/registered/retail (Ultimate) names.
     "NEWLEVEL"
 };
 
-char* mapnames2[] = // DOOM 2 map names.
+char* mapnames2[] = /* DOOM 2 map names. */
 {
     HUSTR_1,
     HUSTR_2,
@@ -298,7 +298,7 @@ char* mapnames2[] = // DOOM 2 map names.
 };
 
 
-char* mapnamesp[] = // Plutonia WAD map names.
+char* mapnamesp[] = /* Plutonia WAD map names. */
 {
     PHUSTR_1,
     PHUSTR_2,
@@ -337,7 +337,7 @@ char* mapnamesp[] = // Plutonia WAD map names.
 };
 
 
-char* mapnamest[] = // TNT WAD map names.
+char* mapnamest[] = /* TNT WAD map names. */
 {
     THUSTR_1,
     THUSTR_2,
@@ -392,12 +392,12 @@ void HU_Init(void)
     else
         shiftxform = english_shiftxform;
 
-    // load the heads-up font
+    /* load the heads-up font */
     j = HU_FONTSTART;
     for (i = 0; i < HU_FONTSIZE; i++)
     {
-        //if (j == 40) __debugbreak();
-        //doom_sprintf(buffer, "STCFN%.3d", j++);
+        /*if (j == 40) __debugbreak(); */
+        /*doom_sprintf(buffer, "STCFN%.3d", j++); */
         doom_strcpy(buffer, "STCFN");
         if (j < 100) doom_concat(buffer, "0");
         if (j < 10) doom_concat(buffer, "0");
@@ -425,13 +425,13 @@ void HU_Start(void)
     message_nottobefuckedwith = false;
     chat_on = false;
 
-    // create the message widget
+    /* create the message widget */
     HUlib_initSText(&w_message,
                     HU_MSGX, HU_MSGY, HU_MSGHEIGHT,
                     hu_font,
                     HU_FONTSTART, &message_on);
 
-    // create the map title widget
+    /* create the map title widget */
     HUlib_initTextLine(&w_title,
                        HU_TITLEX, HU_TITLEY,
                        hu_font,
@@ -463,13 +463,13 @@ void HU_Start(void)
     while (*s)
         HUlib_addCharToTextLine(&w_title, *(s++));
 
-    // create the chat widget
+    /* create the chat widget */
     HUlib_initIText(&w_chat,
                     HU_INPUTX, HU_INPUTY,
                     hu_font,
                     HU_FONTSTART, &chat_on);
 
-    // create the inputbuffer widgets
+    /* create the inputbuffer widgets */
     for (i = 0; i < MAXPLAYERS; i++)
         HUlib_initIText(&w_inputbuffer[i], 0, 0, 0, 0, &always_off);
 
@@ -496,7 +496,7 @@ void HU_Ticker(void)
     int i, rc;
     char c;
 
-    // tick down message counter if message is up
+    /* tick down message counter if message is up */
     if (message_counter && !--message_counter)
     {
         message_on = false;
@@ -506,7 +506,7 @@ void HU_Ticker(void)
     if (showMessages || message_dontfuckwithme)
     {
 
-        // display message if necessary
+        /* display message if necessary */
         if ((plr->message && !message_nottobefuckedwith)
             || (plr->message && message_dontfuckwithme))
         {
@@ -518,9 +518,9 @@ void HU_Ticker(void)
             message_dontfuckwithme = 0;
         }
 
-    } // else message_on = false;
+    } /* else message_on = false; */
 
-    // check for incoming chat characters
+    /* check for incoming chat characters */
     if (netgame)
     {
         for (i = 0; i < MAXPLAYERS; i++)
@@ -682,7 +682,7 @@ doom_boolean HU_Responder(event_t* ev)
     else
     {
         c = ev->data1;
-        // send a macro
+        /* send a macro */
         if (altdown)
         {
             c = c - '0';
@@ -690,15 +690,15 @@ doom_boolean HU_Responder(event_t* ev)
                 return false;
             macromessage = chat_macros[c];
 
-            // kill last message with a '\n'
-            HU_queueChatChar(KEY_ENTER); // DEBUG!!!
+            /* kill last message with a '\n' */
+            HU_queueChatChar(KEY_ENTER); /* DEBUG!!! */
 
-            // send the macro message
+            /* send the macro message */
             while (*macromessage)
                 HU_queueChatChar(*macromessage++);
             HU_queueChatChar(KEY_ENTER);
 
-            // leave chat mode and notify that it was sent
+            /* leave chat mode and notify that it was sent */
             chat_on = false;
             doom_strcpy(lastmessage, chat_macros[c]);
             plr->message = lastmessage;

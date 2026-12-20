@@ -1,17 +1,42 @@
-![](images/PureDOOM.png)
+# PortaDOOM
 
-# Pure DOOM
-Header only, no dependencies DOOM source port. Designed to run on any devices.
+An **ANSI C89**, **endian-neutral**, **zero-dependency** fork of [PureDOOM](https://github.com/Daivuk/PureDOOM) built for SQLite-level portability.
 
-Primarily of interest to people that want to "run DOOM on their microwave".
+## What's Different in PortaDOOM
+- **Strict ANSI C89 (`-std=c89 -pedantic`)**: Removed C99-only constructs (`//` comments, `for`-loop initial declarations, mixed declarations/statements, `0b` binary literals, and `long long` in `FixedMul` / `doom_ptoa` / `NetbufferSize`).
+- **True Endian-Neutrality**: Eliminated `#ifdef __BIG_ENDIAN__` detection macros; WAD/lump/MUS/PCX reads and writes use explicit little-endian byte-shift helpers (`m_swap.h` / `m_swap.c`) that behave identically on little-endian, big-endian, and strict-alignment CPUs.
+- **Strict POSIX `Makefile`**: Uses `.POSIX:` and standard suffix rules with no GNU Make extensions.
+- **Verified Targets**: Passes headless framebuffer verification (`make test`) on:
+  - `x86_64` (64-bit little-endian)
+  - `powerpc64-linux-musl` via `qemu-ppc64` (64-bit big-endian)
+  - `powerpc-linux-musleabi` via `qemu-ppc` (32-bit big-endian)
+
+## Building & Testing
+
+```sh
+# Build libdoom.a, multi-file test (pd_tests), and single-header test (pd_tests_single)
+make test
+```
+
+Cross-compiling for big-endian with `zig cc` and `qemu-user`:
+```sh
+make clean
+make CC="zig cc -target powerpc64-linux-musl" AR="zig ar" pd_tests
+qemu-ppc64 ./pd_tests
+```
+
+Regenerating `PureDOOM.h` from `src/DOOM/`:
+```sh
+cd tools && python3 gen_single_header.py
+```
 
 ## LICENSE
-See end of file for license information.
+See `LICENSE` and the DOOM Source Code License at the end of this file.
 
 ## Main Features:
-- Single header
-- Pure-C, No includes dependencies: no stdlib, stdio, etc.
-- Supports 32 bits and 64 bits
+- Single header (`PureDOOM.h`) or modular `src/DOOM/` C89 library
+- Zero `#include` dependencies: no `stdlib.h`, `stdio.h`, etc. required
+- Supports 32-bit & 64-bit, little-endian & big-endian architectures
 
 ## Other Features:
 - Menu option to disable mouse move Forward/Backward
@@ -36,16 +61,17 @@ See end of file for license information.
 Call `doom_init()`, then call `doom_update()` every frame, or as often as you can. This will run DOOM, without any video, inputs, sounds or music.
 
 ```c
-#define DOOM_IMPLEMENTATION 
+#define DOOM_IMPLEMENTATION
 #include "PureDOOM.h"
 
 int main(int argc, char** argv)
 {
     doom_init(argc, argv, 0);
-    while (true)
+    while (1)
     {
         doom_update();
     }
+    return 0;
 }
 ```
 
@@ -80,11 +106,12 @@ void doom_set_getenv(doom_getenv_fn getenv_fn);
 Every frame, after having called `doom_update()`, you can get the screen pixels with `doom_get_framebuffer` and display it as you please.
 
 ```c
-while (true)
+while (1)
 {
+    const unsigned char* framebuffer;
     doom_update();
-    uint8_t* framebuffer = doom_get_framebuffer(4 /* RGBA */);
-    // ... Display framebuffer
+    framebuffer = doom_get_framebuffer(4); /* RGBA */
+    /* ... Display framebuffer */
 }
 ```
 
@@ -140,13 +167,13 @@ Uint32 tick_music(Uint32 interval, void *param)
 Default input setup in DOOM's source is not modern. It uses Arrows to move and `','` / `'.'` to strafe. You can call `doom_set_default_int` and `doom_set_default_str` to change them:
 
 ```c
-// Change default bindings to modern mapping
+/* Change default bindings to modern mapping */
 doom_set_default_int("key_up",          DOOM_KEY_W);
 doom_set_default_int("key_down",        DOOM_KEY_S);
 doom_set_default_int("key_strafeleft",  DOOM_KEY_A);
 doom_set_default_int("key_straferight", DOOM_KEY_D);
 doom_set_default_int("key_use",         DOOM_KEY_E);
-doom_set_default_int("mouse_move",      0); // Mouse will not move forward
+doom_set_default_int("mouse_move",      0); /* Mouse will not move forward */
 ```
 
 Refer to the defaults in `m_misc.cpp` for the complete list.
