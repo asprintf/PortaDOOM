@@ -389,7 +389,7 @@ void M_LoadDefaults(void)
                 i = 0;
                 if (!eof && c != '\n')
                 {
-                    for (; i < 260;)
+                    for (; i < (int)sizeof(strparm) - 1;)
                     {
                         strparm[i++] = c;
                         if (doom_read(f, &c, 1) != 1)
