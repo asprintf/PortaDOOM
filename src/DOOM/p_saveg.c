@@ -293,6 +293,7 @@ void P_UnArchiveThinkers(void)
                 save_p += sizeof(*mobj);
                 mobj->state = &states[(size_t)mobj->state];
                 mobj->target = 0;
+                mobj->tracer = 0;
                 if (mobj->player)
                 {
                     mobj->player = &players[(size_t)mobj->player - 1];
