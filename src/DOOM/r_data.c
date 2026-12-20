@@ -35,16 +35,6 @@
 #include "p_local.h"
 #include "doomstat.h"
 #include "r_sky.h"
-#if defined(DOOM_WIN32)
-
-/* #define strncasecmp strnicmp */
-#elif defined(DOOM_APPLE)
-
-#else
-#ifdef LINUX
-#include  <alloca.h>
-#endif
-#endif
 #include "r_data.h"
 
 

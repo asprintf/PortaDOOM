@@ -24,11 +24,6 @@
 #include "doom_config.h"
 
 
-/* #if defined(DOOM_WIN32) */
-/* #define strcasecmp stricmp */
-/* #endif */
-
-
 int myargc;
 char** myargv;
 

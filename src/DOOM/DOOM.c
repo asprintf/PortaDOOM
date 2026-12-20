@@ -1,9 +1,3 @@
-#if defined(WIN32)
-#define _CRT_SECURE_NO_WARNINGS
-#define _WINSOCK_DEPRECATED_NO_WARNINGS
-#define _CRT_NONSTDC_NO_DEPRECATE
-#endif
-
 #include "DOOM.h"
 
 #include "d_main.h"
@@ -52,153 +46,19 @@ void I_UpdateSound();
 unsigned long I_TickSong();
 
 
-#if defined(DOOM_IMPLEMENT_PRINT)
-#include <stdio.h>
-static void doom_print_impl(const char* str)
-{
-    printf("%s", str);
-}
-#else
-static void doom_print_impl(const char* str) {}
-#endif
-
-#if defined(DOOM_IMPLEMENT_MALLOC)
-#include <stdlib.h>
-static void* doom_malloc_impl(int size)
-{
-    return malloc((size_t)size);
-}
-static void doom_free_impl(void* ptr)
-{
-    free(ptr);
-}
-#else
-static void* doom_malloc_impl(int size) { return 0; }
-static void doom_free_impl(void* ptr) {}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_FILE_IO)
-#include <stdio.h>
-void* doom_open_impl(const char* filename, const char* mode)
-{
-    return fopen(filename, mode);
-}
-void doom_close_impl(void* handle)
-{
-    fclose(handle);
-}
-int doom_read_impl(void* handle, void *buf, int count)
-{
-    return (int)fread(buf, 1, count, handle);
-}
-int doom_write_impl(void* handle, const void *buf, int count)
-{
-    return (int)fwrite(buf, 1, count, handle);
-}
-int doom_seek_impl(void* handle, int offset, doom_seek_t origin)
-{
-    return fseek(handle, offset, origin);
-}
-int doom_tell_impl(void* handle)
-{
-    return (int)ftell(handle);
-}
-int doom_eof_impl(void* handle)
-{
-    return feof(handle);
-}
-#else
-void* doom_open_impl(const char* filename, const char* mode)
-{
-    return 0;
-}
-void doom_close_impl(void* handle) {}
-int doom_read_impl(void* handle, void *buf, int count)
-{
-    return -1;
-}
-int doom_write_impl(void* handle, const void *buf, int count)
-{
-    return -1;
-}
-int doom_seek_impl(void* handle, int offset, doom_seek_t origin)
-{
-    return -1;
-}
-int doom_tell_impl(void* handle)
-{
-    return -1;
-}
-int doom_eof_impl(void* handle)
-{
-    return 1;
-}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_GETTIME)
-#if defined(WIN32)
-#include <winsock.h>
-#else
-#include <sys/time.h>
-#endif
-void doom_gettime_impl(int* sec, int* usec)
-{
-#if defined(WIN32)
-    static const unsigned long long EPOCH = ((unsigned long long)116444736000000000ULL);
-    SYSTEMTIME system_time;
-    FILETIME file_time;
-    unsigned long long time;
-    GetSystemTime(&system_time);
-    SystemTimeToFileTime(&system_time, &file_time);
-    time = ((unsigned long long)file_time.dwLowDateTime);
-    time += ((unsigned long long)file_time.dwHighDateTime) << 32;
-    *sec = (int)((time - EPOCH) / 10000000L);
-    *usec = (int)(system_time.wMilliseconds * 1000);
-#else
-    struct timeval tp;
-
-#ifdef __linux__
-    gettimeofday(&tp, NULL);
-#else
-    struct timezone tzp;
-    gettimeofday(&tp, &tzp);
-#endif
-
-    *sec = tp.tv_sec;
-    *usec = tp.tv_usec;
-#endif
-}
-#else
-void doom_gettime_impl(int* sec, int* usec)
-{
-    *sec = 0;
-    *usec = 0;
-}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_EXIT)
-#include <stdlib.h>
-void doom_exit_impl(int code)
-{
-    exit(code);
-}
-#else
-void doom_exit_impl(int code) {}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_GETENV)
-#include <stdlib.h>
-char* doom_getenv_impl(const char* var)
-{
-    return getenv(var);
-}
-#else
-char* doom_getenv_impl(const char* var) { return 0; }
-#endif
+static void doom_print_noop(const char* str) { (void)str; }
+static void* doom_malloc_noop(int size) { (void)size; return 0; }
+static void doom_free_noop(void* ptr) { (void)ptr; }
+static void* doom_open_noop(const char* filename, const char* mode) { (void)filename; (void)mode; return 0; }
+static void doom_close_noop(void* handle) { (void)handle; }
+static int doom_read_noop(void* handle, void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
+static int doom_write_noop(void* handle, const void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
+static int doom_seek_noop(void* handle, int offset, doom_seek_t origin) { (void)handle; (void)offset; (void)origin; return -1; }
+static int doom_tell_noop(void* handle) { (void)handle; return -1; }
+static int doom_eof_noop(void* handle) { (void)handle; return 1; }
+static void doom_gettime_noop(int* sec, int* usec) { *sec = 0; *usec = 0; }
+static void doom_exit_noop(int code) { (void)code; }
+static char* doom_getenv_noop(const char* var) { (void)var; return 0; }
 
 
 void doom_memset(void* ptr, int value, int num)
@@ -551,19 +411,19 @@ void doom_set_getenv(doom_getenv_fn getenv_fn)
 
 void doom_init(int argc, char** argv, int flags)
 {
-    if (!doom_print) doom_print = doom_print_impl;
-    if (!doom_malloc) doom_malloc = doom_malloc_impl;
-    if (!doom_free) doom_free = doom_free_impl;
-    if (!doom_open) doom_open = doom_open_impl;
-    if (!doom_close) doom_close = doom_close_impl;
-    if (!doom_read) doom_read = doom_read_impl;
-    if (!doom_write) doom_write = doom_write_impl;
-    if (!doom_seek) doom_seek = doom_seek_impl;
-    if (!doom_tell) doom_tell = doom_tell_impl;
-    if (!doom_eof) doom_eof = doom_eof_impl;
-    if (!doom_gettime) doom_gettime = doom_gettime_impl;
-    if (!doom_exit) doom_exit = doom_exit_impl;
-    if (!doom_getenv) doom_getenv = doom_getenv_impl;
+    if (!doom_print) doom_print = doom_print_noop;
+    if (!doom_malloc) doom_malloc = doom_malloc_noop;
+    if (!doom_free) doom_free = doom_free_noop;
+    if (!doom_open) doom_open = doom_open_noop;
+    if (!doom_close) doom_close = doom_close_noop;
+    if (!doom_read) doom_read = doom_read_noop;
+    if (!doom_write) doom_write = doom_write_noop;
+    if (!doom_seek) doom_seek = doom_seek_noop;
+    if (!doom_tell) doom_tell = doom_tell_noop;
+    if (!doom_eof) doom_eof = doom_eof_noop;
+    if (!doom_gettime) doom_gettime = doom_gettime_noop;
+    if (!doom_exit) doom_exit = doom_exit_noop;
+    if (!doom_getenv) doom_getenv = doom_getenv_noop;
 
     screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT);
     final_screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);

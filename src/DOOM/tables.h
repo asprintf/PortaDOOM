@@ -36,9 +36,7 @@
 #define __TABLES__
 
 
-#ifdef LINUX
-
-#else
+#ifndef PI
 #define PI 3.141592657
 #endif
 

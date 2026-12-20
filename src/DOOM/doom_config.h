@@ -2,15 +2,6 @@
 #define __DOOM_CONFIG_H__
 
 
-#if defined(WIN32)
-#define DOOM_WIN32
-#elif defined(__APPLE__)
-#define DOOM_APPLE
-#else
-#define DOOM_LINUX
-#endif
-
-
 #include "DOOM.h"
 
 

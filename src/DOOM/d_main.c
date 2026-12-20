@@ -27,18 +27,6 @@
 
 #include "doom_config.h"
 
-#if defined(DOOM_WIN32)
-
-
-#define X_OK 0
-#define W_OK 2
-#define R_OK 4
-#define RW_OK 6
-#elif defined(DOOM_APPLE)
-
-
-#endif
-
 #include "doomdef.h"
 #include "doomstat.h"
 #include "dstrings.h"
@@ -591,13 +579,9 @@ void IdentifyVersion(void)
     doom_strcpy(doom2fwad, doomwaddir);
     doom_concat(doom2fwad, "/doom2f.wad");
 
-#if !defined(DOOM_WIN32)
     home = doom_getenv("HOME");
     if (!home)
-        I_Error("Error: Please set $HOME to your home directory");
-#else
-    home = ".";
-#endif
+        home = ".";
     /*doom_sprintf(basedefault, "%s/.doomrc", home); */
     doom_strcpy(basedefault, home);
     doom_concat(basedefault, "/.doomrc");
