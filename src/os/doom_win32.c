@@ -8,6 +8,13 @@
 #include "doom_os.h"
 
 #if defined(DOOM_IMPLEMENT_GETTIME)
+/* Doom's m_swap.h defines SHORT(x) and LONG(x) macros which collide with Win32 headers */
+#ifdef SHORT
+#undef SHORT
+#endif
+#ifdef LONG
+#undef LONG
+#endif
 #include <windows.h>
 
 static void doom_gettime_win32(int* sec, int* usec)
