@@ -932,15 +932,6 @@ typedef struct thinker_s
 #define __DOOM_CONFIG_H__
 
 
-#if defined(WIN32)
-#define DOOM_WIN32
-#elif defined(__APPLE__)
-#define DOOM_APPLE
-#else
-#define DOOM_LINUX
-#endif
-
-
 /* #include "DOOM.h" */
 
 
@@ -3946,9 +3937,7 @@ doom_boolean ST_Responder(event_t* ev);
 #define __TABLES__
 
 
-#ifdef LINUX
-
-#else
+#ifndef PI
 #define PI 3.141592657
 #endif
 
@@ -6979,24 +6968,25 @@ typedef struct memblock_s
 #endif
 
 
+#ifndef __DOOM_OS_H__
+#define __DOOM_OS_H__
 
-#if defined(DOOM_IMPLEMENTATION)
-#if defined(WIN32)
-#define _CRT_SECURE_NO_WARNINGS
-#define _WINSOCK_DEPRECATED_NO_WARNINGS
-#define _CRT_NONSTDC_NO_DEPRECATE
+/* #include "DOOM/DOOM.h" */
+
+#ifdef __cplusplus
+extern "C" {
 #endif
 
-/* #include "DOOM.h" */
+void doom_libc_init(void);
+void doom_os_init(void);
 
-/* #include "d_main.h" */
-/* #include "doomdef.h" */
-/* #include "doomtype.h" */
-/* #include "i_system.h" */
-/* #include "m_argv.h" */
-/* #include "m_misc.h" */
+#ifdef __cplusplus
+}
+#endif
 
+#endif
 
+#if defined(DOOM_IMPLEMENTATION)
 extern byte* screens[5];
 extern unsigned char screen_palette[256 * 3];
 extern doom_boolean is_wiping_screen;
@@ -7035,153 +7025,19 @@ void I_UpdateSound();
 unsigned long I_TickSong();
 
 
-#if defined(DOOM_IMPLEMENT_PRINT)
-#include <stdio.h>
-static void doom_print_impl(const char* str)
-{
-    printf("%s", str);
-}
-#else
-static void doom_print_impl(const char* str) {}
-#endif
-
-#if defined(DOOM_IMPLEMENT_MALLOC)
-#include <stdlib.h>
-static void* doom_malloc_impl(int size)
-{
-    return malloc((size_t)size);
-}
-static void doom_free_impl(void* ptr)
-{
-    free(ptr);
-}
-#else
-static void* doom_malloc_impl(int size) { return 0; }
-static void doom_free_impl(void* ptr) {}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_FILE_IO)
-#include <stdio.h>
-void* doom_open_impl(const char* filename, const char* mode)
-{
-    return fopen(filename, mode);
-}
-void doom_close_impl(void* handle)
-{
-    fclose(handle);
-}
-int doom_read_impl(void* handle, void *buf, int count)
-{
-    return (int)fread(buf, 1, count, handle);
-}
-int doom_write_impl(void* handle, const void *buf, int count)
-{
-    return (int)fwrite(buf, 1, count, handle);
-}
-int doom_seek_impl(void* handle, int offset, doom_seek_t origin)
-{
-    return fseek(handle, offset, origin);
-}
-int doom_tell_impl(void* handle)
-{
-    return (int)ftell(handle);
-}
-int doom_eof_impl(void* handle)
-{
-    return feof(handle);
-}
-#else
-void* doom_open_impl(const char* filename, const char* mode)
-{
-    return 0;
-}
-void doom_close_impl(void* handle) {}
-int doom_read_impl(void* handle, void *buf, int count)
-{
-    return -1;
-}
-int doom_write_impl(void* handle, const void *buf, int count)
-{
-    return -1;
-}
-int doom_seek_impl(void* handle, int offset, doom_seek_t origin)
-{
-    return -1;
-}
-int doom_tell_impl(void* handle)
-{
-    return -1;
-}
-int doom_eof_impl(void* handle)
-{
-    return 1;
-}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_GETTIME)
-#if defined(WIN32)
-#include <winsock.h>
-#else
-#include <sys/time.h>
-#endif
-void doom_gettime_impl(int* sec, int* usec)
-{
-#if defined(WIN32)
-    static const unsigned long long EPOCH = ((unsigned long long)116444736000000000ULL);
-    SYSTEMTIME system_time;
-    FILETIME file_time;
-    unsigned long long time;
-    GetSystemTime(&system_time);
-    SystemTimeToFileTime(&system_time, &file_time);
-    time = ((unsigned long long)file_time.dwLowDateTime);
-    time += ((unsigned long long)file_time.dwHighDateTime) << 32;
-    *sec = (int)((time - EPOCH) / 10000000L);
-    *usec = (int)(system_time.wMilliseconds * 1000);
-#else
-    struct timeval tp;
-
-#ifdef __linux__
-    gettimeofday(&tp, NULL);
-#else
-    struct timezone tzp;
-    gettimeofday(&tp, &tzp);
-#endif
-
-    *sec = tp.tv_sec;
-    *usec = tp.tv_usec;
-#endif
-}
-#else
-void doom_gettime_impl(int* sec, int* usec)
-{
-    *sec = 0;
-    *usec = 0;
-}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_EXIT)
-#include <stdlib.h>
-void doom_exit_impl(int code)
-{
-    exit(code);
-}
-#else
-void doom_exit_impl(int code) {}
-#endif
-
-
-#if defined(DOOM_IMPLEMENT_GETENV)
-#include <stdlib.h>
-char* doom_getenv_impl(const char* var)
-{
-    return getenv(var);
-}
-#else
-char* doom_getenv_impl(const char* var) { return 0; }
-#endif
+static void doom_print_noop(const char* str) { (void)str; }
+static void* doom_malloc_noop(int size) { (void)size; return 0; }
+static void doom_free_noop(void* ptr) { (void)ptr; }
+static void* doom_open_noop(const char* filename, const char* mode) { (void)filename; (void)mode; return 0; }
+static void doom_close_noop(void* handle) { (void)handle; }
+static int doom_read_noop(void* handle, void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
+static int doom_write_noop(void* handle, const void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
+static int doom_seek_noop(void* handle, int offset, doom_seek_t origin) { (void)handle; (void)offset; (void)origin; return -1; }
+static int doom_tell_noop(void* handle) { (void)handle; return -1; }
+static int doom_eof_noop(void* handle) { (void)handle; return 1; }
+static void doom_gettime_noop(int* sec, int* usec) { *sec = 0; *usec = 0; }
+static void doom_exit_noop(int code) { (void)code; }
+static char* doom_getenv_noop(const char* var) { (void)var; return 0; }
 
 
 void doom_memset(void* ptr, int value, int num)
@@ -7534,19 +7390,19 @@ void doom_set_getenv(doom_getenv_fn getenv_fn)
 
 void doom_init(int argc, char** argv, int flags)
 {
-    if (!doom_print) doom_print = doom_print_impl;
-    if (!doom_malloc) doom_malloc = doom_malloc_impl;
-    if (!doom_free) doom_free = doom_free_impl;
-    if (!doom_open) doom_open = doom_open_impl;
-    if (!doom_close) doom_close = doom_close_impl;
-    if (!doom_read) doom_read = doom_read_impl;
-    if (!doom_write) doom_write = doom_write_impl;
-    if (!doom_seek) doom_seek = doom_seek_impl;
-    if (!doom_tell) doom_tell = doom_tell_impl;
-    if (!doom_eof) doom_eof = doom_eof_impl;
-    if (!doom_gettime) doom_gettime = doom_gettime_impl;
-    if (!doom_exit) doom_exit = doom_exit_impl;
-    if (!doom_getenv) doom_getenv = doom_getenv_impl;
+    if (!doom_print) doom_print = doom_print_noop;
+    if (!doom_malloc) doom_malloc = doom_malloc_noop;
+    if (!doom_free) doom_free = doom_free_noop;
+    if (!doom_open) doom_open = doom_open_noop;
+    if (!doom_close) doom_close = doom_close_noop;
+    if (!doom_read) doom_read = doom_read_noop;
+    if (!doom_write) doom_write = doom_write_noop;
+    if (!doom_seek) doom_seek = doom_seek_noop;
+    if (!doom_tell) doom_tell = doom_tell_noop;
+    if (!doom_eof) doom_eof = doom_eof_noop;
+    if (!doom_gettime) doom_gettime = doom_gettime_noop;
+    if (!doom_exit) doom_exit = doom_exit_noop;
+    if (!doom_getenv) doom_getenv = doom_getenv_noop;
 
     screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT);
     final_screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);
@@ -9099,44 +8955,6 @@ weaponinfo_t weaponinfo[NUMWEAPONS] =
         S_DSGUNFLASH1
     },
 };
-#if defined(DOOM_WIN32)
-
-
-#define X_OK 0
-#define W_OK 2
-#define R_OK 4
-#define RW_OK 6
-#elif defined(DOOM_APPLE)
-
-
-#endif
-
-/* #include "doomdef.h" */
-/* #include "doomstat.h" */
-/* #include "dstrings.h" */
-/* #include "sounds.h" */
-/* #include "z_zone.h" */
-/* #include "w_wad.h" */
-/* #include "s_sound.h" */
-/* #include "v_video.h" */
-/* #include "f_finale.h" */
-/* #include "f_wipe.h" */
-/* #include "m_argv.h" */
-/* #include "m_misc.h" */
-/* #include "m_menu.h" */
-/* #include "i_system.h" */
-/* #include "i_sound.h" */
-/* #include "i_video.h" */
-/* #include "g_game.h" */
-/* #include "hu_stuff.h" */
-/* #include "wi_stuff.h" */
-/* #include "st_stuff.h" */
-/* #include "am_map.h" */
-/* #include "p_setup.h" */
-/* #include "r_local.h" */
-/* #include "d_main.h" */
-
-
 #define MAXARGVS 100
 
 
@@ -9663,13 +9481,9 @@ void IdentifyVersion(void)
     doom_strcpy(doom2fwad, doomwaddir);
     doom_concat(doom2fwad, "/doom2f.wad");
 
-#if !defined(DOOM_WIN32)
     home = doom_getenv("HOME");
     if (!home)
-        I_Error("Error: Please set $HOME to your home directory");
-#else
-    home = ".";
-#endif
+        home = ".";
     /*doom_sprintf(basedefault, "%s/.doomrc", home); */
     doom_strcpy(basedefault, home);
     doom_concat(basedefault, "/.doomrc");
@@ -14689,54 +14503,7 @@ doom_boolean HU_Responder(event_t* ev)
 
     return eatkey;
 }
-#if defined(I_NET_ENABLED)
-#define _CRT_SECURE_NO_WARNINGS
-#define _WINSOCK_DEPRECATED_NO_WARNINGS
-#endif
-/* #include "doom_config.h" */
-
-#if defined(I_NET_ENABLED)
-#if defined(DOOM_WIN32)
-#define _CRT_SECURE_NO_WARNINGS
-#define _WINSOCK_DEPRECATED_NO_WARNINGS
-/* #include <WinSock2.h> */
-/* #include <winsock.h> */
 #define IPPORT_USERRESERVED 5000
-#pragma comment(lib, "ws2_32.lib")
-#else
- #include <sys/socket.h>
- #include <netinet/in.h>
- #include <arpa/inet.h>
- #include <sys/ioctl.h>
-#define SOCKET int
-#endif
-#else
-#define IPPORT_USERRESERVED 5000
-#endif
-
-/* #include "i_system.h" */
-/* #include "d_event.h" */
-/* #include "d_net.h" */
-/* #include "m_argv.h" */
-/* #include "doomstat.h" */
-/* #include "i_net.h" */
-
-
-/* For some odd reason... */
-#if !defined(DOOM_APPLE) /* It doesn't complain on Win32? O_o */
-#define ntohl(x) \
-        ((unsigned long int)((((unsigned long int)(x) & 0x000000ffU) << 24) | \
-                             (((unsigned long int)(x) & 0x0000ff00U) <<  8) | \
-                             (((unsigned long int)(x) & 0x00ff0000U) >>  8) | \
-                             (((unsigned long int)(x) & 0xff000000U) >> 24)))
-
-#define ntohs(x) \
-        ((unsigned short int)((((unsigned short int)(x) & 0x00ff) << 8) | \
-                              (((unsigned short int)(x) & 0xff00) >> 8))) \
-
-#define htonl(x) ntohl(x)
-#define htons(x) ntohs(x)
-#endif
 
 
 /* */
@@ -14745,13 +14512,6 @@ doom_boolean HU_Responder(event_t* ev)
 
 int DOOMPORT = (IPPORT_USERRESERVED + 0x1d);
 int DOOMPORT_SEND = (IPPORT_USERRESERVED + 0x1e);
-
-#if defined(I_NET_ENABLED)
-SOCKET sendsocket;
-SOCKET insocket;
-
-struct sockaddr_in sendaddress[MAXNETNODES];
-#endif
 
 void (*netget) (void);
 void (*netsend) (void);
@@ -14762,86 +14522,10 @@ doom_boolean NetListen(void);
 
 
 /* */
-/* UDPsocket */
-/* */
-#if defined(I_NET_ENABLED)
-SOCKET UDPsocket(void)
-{
-    SOCKET s;
-
-    /* allocate a socket */
-    s = socket(PF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (s < 0)
-    {
-        /*I_Error("Error: can't create socket: %s", strerror(errno)); */
-        
-        doom_strcpy(error_buf, "Error: can't create socket: ");
-        doom_concat(error_buf, strerror(errno));
-        I_Error(error_buf);
-    }
-
-    return s;
-}
-#endif
-
-
-/* */
-/* BindToLocalPort */
-/* */
-#if defined(I_NET_ENABLED)
-void BindToLocalPort(SOCKET s, int port)
-{
-    int v;
-    struct sockaddr_in address;
-
-    doom_memset(&address, 0, sizeof(address));
-    address.sin_family = AF_INET;
-    address.sin_addr.s_addr = INADDR_ANY;
-    address.sin_port = port;
-
-    v = bind(s, (void*)&address, sizeof(address));
-    if (v == -1)
-    {
-        /*I_Error("Error: BindToPort: bind: %s", strerror(errno)); */
-        
-        doom_strcpy(error_buf, "Error: BindToPort: bind: ");
-        doom_concat(error_buf, strerror(errno));
-        I_Error(error_buf);
-    }
-}
-#endif
-
-
-/* */
 /* PacketSend */
 /* */
 void PacketSend(void)
 {
-#if defined(I_NET_ENABLED)
-    int c;
-    doomdata_t sw;
-
-    /* byte swap */
-    sw.checksum = htonl(netbuffer->checksum);
-    sw.player = netbuffer->player;
-    sw.retransmitfrom = netbuffer->retransmitfrom;
-    sw.starttic = netbuffer->starttic;
-    sw.numtics = netbuffer->numtics;
-    for (c = 0; c < netbuffer->numtics; c++)
-    {
-        sw.cmds[c].forwardmove = netbuffer->cmds[c].forwardmove;
-        sw.cmds[c].sidemove = netbuffer->cmds[c].sidemove;
-        sw.cmds[c].angleturn = htons(netbuffer->cmds[c].angleturn);
-        sw.cmds[c].consistancy = htons(netbuffer->cmds[c].consistancy);
-        sw.cmds[c].chatchar = netbuffer->cmds[c].chatchar;
-        sw.cmds[c].buttons = netbuffer->cmds[c].buttons;
-    }
-
-    /*doom_print ("sending %i\n",gametic);                 */
-    c = sendto(sendsocket, (const char*)&sw, doomcom->datalength
-               , 0, (void*)&sendaddress[doomcom->remotenode]
-               , sizeof(sendaddress[doomcom->remotenode]));
-#endif
 }
 
 
@@ -14850,125 +14534,12 @@ void PacketSend(void)
 /* */
 void PacketGet(void)
 {
-#if defined(I_NET_ENABLED)
-    int i;
-    int c;
-    struct sockaddr_in fromaddress;
-#if defined(__APPLE__)
-    socklen_t fromlen;
-#else
-    int fromlen;
-#endif
-    doomdata_t sw;
-
-    fromlen = sizeof(fromaddress);
-    c = recvfrom(insocket, (char*)&sw, sizeof(sw), 0
-                 , (struct sockaddr*)&fromaddress, &fromlen);
-    if (c == -1)
-    {
-#if defined(DOOM_WIN32)
-        int r = WSAGetLastError();
-        if (r != WSAEWOULDBLOCK)
-        {
-            /*I_Error("Error: GetPacket: %i", r); */
-            
-            doom_strcpy(error_buf, "Error: GetPacket: ");
-            doom_concat(error_buf, doom_itoa(r, 10));
-            I_Error(error_buf);
-        }
-#else
-        if (errno != EWOULDBLOCK)
-        {
-            /*I_Error("Error: GetPacket: %s", strerror(errno)); */
-            
-            doom_strcpy(error_buf, "Error: GetPacket: ");
-            doom_concat(error_buf, strerror(errno));
-            I_Error(error_buf);
-        }
-#endif
-        doomcom->remotenode = -1;                /* no packet */
-        return;
-    }
-
-    {
-        static int first = 1;
-        if (first)
-        {
-            /*doom_print("len=%d:p=[0x%x 0x%x] \n", c, *(int*)&sw, *((int*)&sw + 1)); */
-            doom_print("len=");
-            doom_print(doom_itoa(c, 10));
-            doom_print(":p=[0x");
-            doom_print(doom_itoa(*(int*)&sw, 16));
-            doom_print(" 0x");
-            doom_print(doom_itoa(*((int*)&sw + 1), 16));
-            doom_print("] \n");
-        }
-        first = 0;
-    }
-
-    /* find remote node number */
-    for (i = 0; i < doomcom->numnodes; i++)
-        if (fromaddress.sin_addr.s_addr == sendaddress[i].sin_addr.s_addr)
-            break;
-
-    if (i == doomcom->numnodes)
-    {
-        /* packet is not from one of the players (new game broadcast) */
-        doomcom->remotenode = -1; /* no packet */
-        return;
-    }
-
-    doomcom->remotenode = i; /* good packet from a game player */
-    doomcom->datalength = c;
-
-    /* byte swap */
-    netbuffer->checksum = ntohl(sw.checksum);
-    netbuffer->player = sw.player;
-    netbuffer->retransmitfrom = sw.retransmitfrom;
-    netbuffer->starttic = sw.starttic;
-    netbuffer->numtics = sw.numtics;
-
-    for (c = 0; c < netbuffer->numtics; c++)
-    {
-        netbuffer->cmds[c].forwardmove = sw.cmds[c].forwardmove;
-        netbuffer->cmds[c].sidemove = sw.cmds[c].sidemove;
-        netbuffer->cmds[c].angleturn = ntohs(sw.cmds[c].angleturn);
-        netbuffer->cmds[c].consistancy = ntohs(sw.cmds[c].consistancy);
-        netbuffer->cmds[c].chatchar = sw.cmds[c].chatchar;
-        netbuffer->cmds[c].buttons = sw.cmds[c].buttons;
-    }
-#endif
 }
 
 
 int GetLocalAddress(void)
 {
-#if defined(I_NET_ENABLED)
-    char hostname[1024];
-    struct hostent* hostentry; /* host information entry */
-    int v;
-
-    /* get local address */
-    v = gethostname(hostname, sizeof(hostname));
-    if (v == -1)
-    {
-        /*I_Error("Error: GetLocalAddress : gethostname: errno %d", errno); */
-        
-        doom_strcpy(error_buf, "Error: GetLocalAddress : gethostname: errno ");
-        doom_concat(error_buf, strerror(errno));
-        I_Error(error_buf);
-    }
-
-    hostentry = gethostbyname(hostname);
-    if (!hostentry)
-    {
-        I_Error("Error: GetLocalAddress : gethostbyname: couldn't get local host");
-    }
-
-    return *(int*)hostentry->h_addr_list[0];
-#else
     return 0;
-#endif
 }
 
 
@@ -14977,19 +14548,8 @@ int GetLocalAddress(void)
 /* */
 void I_InitNetwork(void)
 {
-#if defined(I_NET_ENABLED)
-#if defined(DOOM_WIN32)
-    WSADATA wsaData;
-    WSAStartup(MAKEWORD(2, 2), &wsaData);
-
-    u_long trueval = 1;
-#else
-    doom_boolean trueval = true;
-#endif
-#endif
     int i;
     int p;
-    struct hostent* hostentry;        /* host information entry */
 
     doomcom = doom_malloc(sizeof(*doomcom));
     doom_memset(doomcom, 0, sizeof(*doomcom));
@@ -15016,7 +14576,6 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT = doom_atoi(myargv[p + 1]);
-        /*doom_print("using alternate port %i\n", DOOMPORT); */
         doom_print("using alternate port ");
         doom_print(doom_itoa(DOOMPORT, 10));
         doom_print("\n");
@@ -15026,7 +14585,6 @@ void I_InitNetwork(void)
     if (p && p < myargc - 1)
     {
         DOOMPORT_SEND = doom_atoi(myargv[p + 1]);
-        /*doom_print("using alternate send port %i\n", DOOMPORT_SEND); */
         doom_print("using alternate send port ");
         doom_print(doom_itoa(DOOMPORT_SEND, 10));
         doom_print("\n");
@@ -15045,81 +14603,11 @@ void I_InitNetwork(void)
         doomcom->consoleplayer = 0;
         return;
     }
-
-#if defined(I_NET_ENABLED)
-    netsend = PacketSend;
-    netget = PacketGet;
-    netgame = true;
-
-    /* parse player number and host list */
-    doomcom->consoleplayer = myargv[i + 1][0] - '1';
-
-    doomcom->numnodes = 1;        /* this node for sure */
-
-    i++;
-    while (++i < myargc && myargv[i][0] != '-')
-    {
-        sendaddress[doomcom->numnodes].sin_family = AF_INET;
-        sendaddress[doomcom->numnodes].sin_port = htons(DOOMPORT);
-        if (myargv[i][0] == '.')
-        {
-            sendaddress[doomcom->numnodes].sin_addr.s_addr
-                = inet_addr(myargv[i] + 1);
-        }
-        else
-        {
-            hostentry = gethostbyname(myargv[i]);
-            if (!hostentry)
-            {
-                /*I_Error("Error: gethostbyname: couldn't find %s", myargv[i]); */
-                
-                doom_strcpy(error_buf, "Error: gethostbyname: couldn't find ");
-                doom_concat(error_buf, myargv[i]);
-                I_Error(error_buf);
-            }
-            sendaddress[doomcom->numnodes].sin_addr.s_addr
-                = *(int*)hostentry->h_addr_list[0];
-        }
-        doomcom->numnodes++;
-    }
-
-    doomcom->id = DOOMCOM_ID;
-    doomcom->numplayers = doomcom->numnodes;
-
-    /* build message to receive */
-    insocket = UDPsocket();
-    BindToLocalPort(insocket, htons(DOOMPORT));
-#if defined(DOOM_WIN32)
-    ioctlsocket(insocket, FIONBIO, &trueval);
-#else
-    ioctl(insocket, FIONBIO, &trueval);
-#endif
-
-    sendsocket = UDPsocket();
-#endif
 }
 
 
 void I_NetCmd(void)
 {
-#if defined(I_NET_ENABLED)
-    if (doomcom->command == CMD_SEND)
-    {
-        netsend();
-    }
-    else if (doomcom->command == CMD_GET)
-    {
-        netget();
-    }
-    else
-    {
-        /*I_Error("Error: Bad net cmd: %i\n", doomcom->command); */
-        
-        doom_strcpy(error_buf, "Error: Bad net cmd: ");
-        doom_concat(error_buf, doom_itoa(doomcom->command, 10));
-        I_Error(error_buf);
-    }
-#endif
 }
 #define SAMPLECOUNT 512
 #define NUM_CHANNELS 8
@@ -36713,36 +36201,6 @@ void R_RenderBSPNode(int bspnum)
     if (R_CheckBBox(bsp->bbox[side ^ 1]))
         R_RenderBSPNode(bsp->children[side ^ 1]);
 }
-#if defined(DOOM_WIN32)
-
-/* #define strncasecmp strnicmp */
-#elif defined(DOOM_APPLE)
-
-#else
-#ifdef LINUX
-/* #include  <alloca.h> */
-#endif
-#endif
-/* #include "r_data.h" */
-
-
-/* */
-/* Graphics. */
-/* DOOM graphics for walls and sprites */
-/* is stored in vertical runs of opaque pixels (posts). */
-/* A column is composed of zero or more posts, */
-/* a patch or sprite is composed of zero or more columns. */
-/* */
-
-
-/* */
-/* Texture definition. */
-/* Each texture is composed of one or more patches, */
-/* with patches being lumps stored in the WAD. */
-/* The lumps are referenced by number, and patched */
-/* into the rectangular texture space using origin */
-/* and possibly other attributes. */
-/* */
 typedef struct
 {
     short originx;
@@ -48646,5 +48104,176 @@ int Z_FreeMemory(void)
     }
     return free;
 }
+#if defined(DOOM_IMPLEMENT_PRINT) || defined(DOOM_IMPLEMENT_FILE_IO)
+#include <stdio.h>
+#endif
+
+#if defined(DOOM_IMPLEMENT_MALLOC) || defined(DOOM_IMPLEMENT_EXIT) || defined(DOOM_IMPLEMENT_GETENV)
+#include <stdlib.h>
+#endif
+
+#if defined(DOOM_IMPLEMENT_PRINT)
+static void doom_print_libc(const char* str)
+{
+    printf("%s", str);
+}
+#endif
+
+#if defined(DOOM_IMPLEMENT_MALLOC)
+static void* doom_malloc_libc(int size)
+{
+    return malloc((size_t)size);
+}
+
+static void doom_free_libc(void* ptr)
+{
+    free(ptr);
+}
+#endif
+
+#if defined(DOOM_IMPLEMENT_FILE_IO)
+static void* doom_open_libc(const char* filename, const char* mode)
+{
+    return fopen(filename, mode);
+}
+
+static void doom_close_libc(void* handle)
+{
+    fclose((FILE*)handle);
+}
+
+static int doom_read_libc(void* handle, void* buf, int count)
+{
+    return (int)fread(buf, 1, (size_t)count, (FILE*)handle);
+}
+
+static int doom_write_libc(void* handle, const void* buf, int count)
+{
+    return (int)fwrite(buf, 1, (size_t)count, (FILE*)handle);
+}
+
+static int doom_seek_libc(void* handle, int offset, doom_seek_t origin)
+{
+    int whence = SEEK_SET;
+    if (origin == DOOM_SEEK_CUR) whence = SEEK_CUR;
+    else if (origin == DOOM_SEEK_END) whence = SEEK_END;
+    return fseek((FILE*)handle, (long)offset, whence);
+}
+
+static int doom_tell_libc(void* handle)
+{
+    return (int)ftell((FILE*)handle);
+}
+
+static int doom_eof_libc(void* handle)
+{
+    return feof((FILE*)handle);
+}
+#endif
+
+#if defined(DOOM_IMPLEMENT_EXIT)
+static void doom_exit_libc(int code)
+{
+    exit(code);
+}
+#endif
+
+#if defined(DOOM_IMPLEMENT_GETENV)
+static char* doom_getenv_libc(const char* var)
+{
+    return getenv(var);
+}
+#endif
+
+void doom_libc_init(void)
+{
+#if defined(DOOM_IMPLEMENT_PRINT)
+    doom_set_print(doom_print_libc);
+#endif
+#if defined(DOOM_IMPLEMENT_MALLOC)
+    doom_set_malloc(doom_malloc_libc, doom_free_libc);
+#endif
+#if defined(DOOM_IMPLEMENT_FILE_IO)
+    doom_set_file_io(doom_open_libc,
+                     doom_close_libc,
+                     doom_read_libc,
+                     doom_write_libc,
+                     doom_seek_libc,
+                     doom_tell_libc,
+                     doom_eof_libc);
+#endif
+#if defined(DOOM_IMPLEMENT_EXIT)
+    doom_set_exit(doom_exit_libc);
+#endif
+#if defined(DOOM_IMPLEMENT_GETENV)
+    doom_set_getenv(doom_getenv_libc);
+#endif
+}
+
+#if defined(WIN32) || defined(_WIN32)
+#if !defined(_CRT_SECURE_NO_WARNINGS)
+#define _CRT_SECURE_NO_WARNINGS
+#endif
+#if !defined(_CRT_NONSTDC_NO_DEPRECATE)
+#define _CRT_NONSTDC_NO_DEPRECATE
+#endif
+
+/* #include "doom_os.h" */
+
+#if defined(DOOM_IMPLEMENT_GETTIME)
+#include <windows.h>
+
+static void doom_gettime_win32(int* sec, int* usec)
+{
+    SYSTEMTIME system_time;
+    FILETIME file_time;
+    ULARGE_INTEGER uli;
+    /* 100-nanosecond intervals from 1601-01-01 to 1970-01-01: 116444736000000000 */
+    ULARGE_INTEGER epoch;
+
+    epoch.LowPart = 0xD53E8000UL;
+    epoch.HighPart = 0x019DB1DEUL;
+
+    GetSystemTime(&system_time);
+    SystemTimeToFileTime(&system_time, &file_time);
+    uli.LowPart = file_time.dwLowDateTime;
+    uli.HighPart = file_time.dwHighDateTime;
+    uli.QuadPart -= epoch.QuadPart;
+
+    *sec = (int)(uli.QuadPart / 10000000UL);
+    *usec = (int)(system_time.wMilliseconds * 1000);
+}
+#endif
+
+void doom_os_init(void)
+{
+    doom_libc_init();
+#if defined(DOOM_IMPLEMENT_GETTIME)
+    doom_set_gettime(doom_gettime_win32);
+#endif
+}
+
+#else
+#if defined(DOOM_IMPLEMENT_GETTIME)
+#include <sys/time.h>
+
+static void doom_gettime_posix(int* sec, int* usec)
+{
+    struct timeval tp;
+    gettimeofday(&tp, 0);
+    *sec = (int)tp.tv_sec;
+    *usec = (int)tp.tv_usec;
+}
+#endif
+
+void doom_os_init(void)
+{
+    doom_libc_init();
+#if defined(DOOM_IMPLEMENT_GETTIME)
+    doom_set_gettime(doom_gettime_posix);
+#endif
+}
+
+#endif
 
 #endif /* DOOM_IMPLEMENTATION */

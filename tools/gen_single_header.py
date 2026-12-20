@@ -21,10 +21,9 @@ class File:
         self.headers = re.findall(r'#include \"(\w+\.h)\"', self.content)
 
         # Comment out includes
-        # Special handling is needed for DOOM.c. It includes system headers, and
-        # we can't comment those out. For DOOM.c, only comment out quoted
-        # includes. Otherwise, comment all of them.
-        if os.path.basename(filename) == "DOOM.c":
+        # Special handling is needed for OS files. They include system headers, and
+        # we can't comment those out. Only comment out quoted includes for them.
+        if os.path.basename(filename) in ("doom_libc.c", "doom_posix.c", "doom_win32.c"):
             self.content = re.sub(r'^(#include[ \t]+"[^"]*")', r'/* \1 */', self.content, flags=re.MULTILINE)
         else:
             self.content = re.sub(r'^(#include[ \t]+(?:"[^"]*"|<[^>]*>))', r'/* \1 */', self.content, flags=re.MULTILINE)
@@ -83,12 +82,25 @@ while len(files) > 0:
         print("Cycling includes: " + str(files))
         exit(1)
 
+final += File("../src/os/doom_os.h").content
+
 final += "\n#if defined(DOOM_IMPLEMENTATION)\n"
 
 # Append all code files after
 for file in code_files:
     print("Concat: " + file.name)
     final += file.content
+
+# Append OS-specific backend implementations
+print("Concat: doom_libc.c")
+final += File("../src/os/doom_libc.c").content
+final += "\n#if defined(WIN32) || defined(_WIN32)\n"
+print("Concat: doom_win32.c")
+final += File("../src/os/doom_win32.c").content
+final += "\n#else\n"
+print("Concat: doom_posix.c")
+final += File("../src/os/doom_posix.c").content
+final += "\n#endif\n"
 
 final += "\n#endif /* DOOM_IMPLEMENTATION */\n"
 
