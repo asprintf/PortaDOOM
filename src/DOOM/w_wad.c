@@ -179,6 +179,7 @@ void W_AddFile(char* filename)
         void* new_lumpinfo = doom_malloc(numlumps * sizeof(lumpinfo_t));
         doom_memcpy(new_lumpinfo, lumpinfo, previous_realloc_size);
         previous_realloc_size = numlumps * sizeof(lumpinfo_t);
+        doom_free(lumpinfo);
         lumpinfo = new_lumpinfo;
     }
 
