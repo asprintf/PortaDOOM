@@ -141,9 +141,10 @@ void audio_callback(void *userdata, SDL_AudioStream *stream, int additional_amou
     
     // PureDOOM populates its internal buffer during doom_update().
     // We just feed the required number of bytes into the stream.
-    if (buffer)
+    if (buffer && additional_amount > 0)
     {
-        SDL_PutAudioStreamData(stream, buffer, additional_amount);
+        int bytes = additional_amount > 2048 ? 2048 : additional_amount;
+        SDL_PutAudioStreamData(stream, buffer, bytes);
     }
     SDL_UnlockMutex(audio_lock);
 }
