@@ -11508,6 +11508,7 @@ void TryRunTics(void)
         NetUpdate(); /* check for new console commands */
     }
 }
+int doom_doomdef_c89_anchor = 0;
 GameMode_t gamemode = indetermined;
 GameMission_t gamemission = doom;
 

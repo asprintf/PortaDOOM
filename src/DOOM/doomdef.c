@@ -25,3 +25,6 @@
 #include "doom_config.h"
 
 #include "doomdef.h"
+
+/* ISO C89 requires at least one external definition in a translation unit. */
+int doom_doomdef_c89_anchor = 0;
