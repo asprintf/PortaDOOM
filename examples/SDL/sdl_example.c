@@ -134,6 +134,51 @@ doom_button_t sdl_button_to_doom_button(Uint8 sdl_button)
 }
 
 
+/* Mirror WASD to original move/strafe keys so both work without config overrides */
+static void handle_sdl_key(SDL_Scancode scancode, int is_down)
+{
+    static const struct {
+        SDL_Scancode wasd;
+        SDL_Scancode orig;
+        doom_key_t doom_key;
+    } aliases[4] = {
+        { SDL_SCANCODE_W, SDL_SCANCODE_UP, DOOM_KEY_UP_ARROW },
+        { SDL_SCANCODE_S, SDL_SCANCODE_DOWN, DOOM_KEY_DOWN_ARROW },
+        { SDL_SCANCODE_A, SDL_SCANCODE_COMMA, DOOM_KEY_COMMA },
+        { SDL_SCANCODE_D, SDL_SCANCODE_PERIOD, DOOM_KEY_PERIOD }
+    };
+    static int alias_count[4] = { 0, 0, 0, 0 };
+    doom_key_t key = sdl_scancode_to_doom_key(scancode);
+
+    if (is_down)
+        doom_key_down(key);
+    else
+        doom_key_up(key);
+
+    for (int i = 0; i < 4; ++i)
+    {
+        if (scancode == aliases[i].wasd || scancode == aliases[i].orig)
+        {
+            int prev = alias_count[i];
+            if (is_down)
+                alias_count[i]++;
+            else if (alias_count[i] > 0)
+                alias_count[i]--;
+
+            /* Only emit the aliased move key on 0->1 or 1->0 transitions, and only for WASD (orig already sent above) */
+            if (scancode == aliases[i].wasd)
+            {
+                if (prev == 0 && alias_count[i] > 0)
+                    doom_key_down(aliases[i].doom_key);
+                else if (prev > 0 && alias_count[i] == 0)
+                    doom_key_up(aliases[i].doom_key);
+            }
+            break;
+        }
+    }
+}
+
+
 void audio_callback(void *userdata, SDL_AudioStream *stream, int additional_amount, int total_amount)
 {
     SDL_LockMutex(audio_lock);
@@ -304,12 +349,12 @@ int main(int argc, char** argv)
                     }
 
                     if (!e.key.repeat)
-                        doom_key_down(sdl_scancode_to_doom_key(e.key.scancode));
+                        handle_sdl_key(e.key.scancode, 1);
                     break;
 
                 case SDL_EVENT_KEY_UP:
                     if (!e.key.repeat)
-                        doom_key_up(sdl_scancode_to_doom_key(e.key.scancode));
+                        handle_sdl_key(e.key.scancode, 0);
                     break;
 
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
