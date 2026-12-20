@@ -222,9 +222,10 @@ void doom_set_getenv(doom_getenv_fn getenv_fn);
 /* Initializes DOOM and start things up. Call only call one */
 void doom_init(int argc, char** argv, int flags);
 
-/* Call this every frame */
-void doom_update(void); /* This will update at 35 FPS */
-void doom_force_update(void); /* This will run a frame everytime it's called, regardless of FPS. */
+/* Call this every frame. Returns 0 when DOOM has exited, non-zero otherwise. */
+int doom_update(void); /* This will update at 35 FPS */
+int doom_force_update(void); /* This will run a frame everytime it's called, regardless of FPS. */
+int doom_get_exit_code(void);
 
 /* Channels: 1 = indexed, 3 = RGB, 4 = RGBA */
 const unsigned char* doom_get_framebuffer(int channels);
@@ -7060,6 +7061,8 @@ static doom_eof_fn legacy_eof = 0;
 static doom_gettime_fn legacy_gettime_cb = 0;
 static doom_exit_fn legacy_exit_cb = 0;
 static doom_getenv_fn legacy_getenv_cb = 0;
+static int doom_exited = 0;
+static int doom_exit_code = 0;
 
 
 void D_DoomLoop(void);
@@ -7215,6 +7218,8 @@ void doom_gettime(int* sec, int* usec)
 
 void doom_exit(int code)
 {
+    doom_exited = 1;
+    doom_exit_code = code;
     doom_vfs_ensure_defaults();
     active_vfs.exit(&active_vfs, code);
 }
@@ -8104,6 +8109,8 @@ void doom_set_getenv(doom_getenv_fn getenv_fn)
 
 void doom_init(int argc, char** argv, int flags)
 {
+    doom_exited = 0;
+    doom_exit_code = 0;
     if (!doom_malloc) doom_malloc = doom_malloc_noop;
     if (!doom_free) doom_free = doom_free_noop;
     doom_vfs_ensure_defaults();
@@ -8120,12 +8127,18 @@ void doom_init(int argc, char** argv, int flags)
 }
 
 
-void doom_update(void)
+int doom_update(void)
 {
-    int now = I_GetTime();
-    int delta_time = now - last_update_time;
+    int now;
+    int delta_time;
 
-    while (delta_time-- > 0)
+    if (doom_exited)
+        return 0;
+
+    now = I_GetTime();
+    delta_time = now - last_update_time;
+
+    while (delta_time-- > 0 && !doom_exited)
     {
         if (is_wiping_screen)
             D_UpdateWipe();
@@ -8134,15 +8147,27 @@ void doom_update(void)
     }
 
     last_update_time = now;
+    return doom_exited ? 0 : 1;
 }
 
 
-void doom_force_update(void)
+int doom_force_update(void)
 {
+    if (doom_exited)
+        return 0;
+
     if (is_wiping_screen)
         D_UpdateWipe();
     else
         D_DoomLoop();
+
+    return doom_exited ? 0 : 1;
+}
+
+
+int doom_get_exit_code(void)
+{
+    return doom_exit_code;
 }
 
 
@@ -10305,6 +10330,7 @@ void FindResponseFile(void)
             {
                 doom_print("\nNo such response file!");
                 doom_exit(1);
+                return;
             }
             doom_printf("Found response file %s!\n", &myargv[i][1]);
             size = doom_file_size(handle);
@@ -48512,14 +48538,6 @@ static int doom_open_libc(doom_vfs_t* vfs, const char* filename, const char* mod
 }
 #endif
 
-#if defined(DOOM_IMPLEMENT_EXIT)
-static void doom_exit_libc(doom_vfs_t* vfs, int code)
-{
-    (void)vfs;
-    exit(code);
-}
-#endif
-
 #if defined(DOOM_IMPLEMENT_GETENV)
 static char* doom_getenv_libc(doom_vfs_t* vfs, const char* var)
 {
@@ -48538,9 +48556,6 @@ void doom_libc_init(void)
 #endif
 #if defined(DOOM_IMPLEMENT_PRINT)
     vfs.print = doom_print_libc;
-#endif
-#if defined(DOOM_IMPLEMENT_EXIT)
-    vfs.exit = doom_exit_libc;
 #endif
 #if defined(DOOM_IMPLEMENT_GETENV)
     vfs.getenv = doom_getenv_libc;

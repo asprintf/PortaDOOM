@@ -41,6 +41,8 @@ static doom_eof_fn legacy_eof = 0;
 static doom_gettime_fn legacy_gettime_cb = 0;
 static doom_exit_fn legacy_exit_cb = 0;
 static doom_getenv_fn legacy_getenv_cb = 0;
+static int doom_exited = 0;
+static int doom_exit_code = 0;
 
 
 void D_DoomLoop(void);
@@ -196,6 +198,8 @@ void doom_gettime(int* sec, int* usec)
 
 void doom_exit(int code)
 {
+    doom_exited = 1;
+    doom_exit_code = code;
     doom_vfs_ensure_defaults();
     active_vfs.exit(&active_vfs, code);
 }
@@ -1085,6 +1089,8 @@ void doom_set_getenv(doom_getenv_fn getenv_fn)
 
 void doom_init(int argc, char** argv, int flags)
 {
+    doom_exited = 0;
+    doom_exit_code = 0;
     if (!doom_malloc) doom_malloc = doom_malloc_noop;
     if (!doom_free) doom_free = doom_free_noop;
     doom_vfs_ensure_defaults();
@@ -1101,12 +1107,18 @@ void doom_init(int argc, char** argv, int flags)
 }
 
 
-void doom_update(void)
+int doom_update(void)
 {
-    int now = I_GetTime();
-    int delta_time = now - last_update_time;
+    int now;
+    int delta_time;
 
-    while (delta_time-- > 0)
+    if (doom_exited)
+        return 0;
+
+    now = I_GetTime();
+    delta_time = now - last_update_time;
+
+    while (delta_time-- > 0 && !doom_exited)
     {
         if (is_wiping_screen)
             D_UpdateWipe();
@@ -1115,15 +1127,27 @@ void doom_update(void)
     }
 
     last_update_time = now;
+    return doom_exited ? 0 : 1;
 }
 
 
-void doom_force_update(void)
+int doom_force_update(void)
 {
+    if (doom_exited)
+        return 0;
+
     if (is_wiping_screen)
         D_UpdateWipe();
     else
         D_DoomLoop();
+
+    return doom_exited ? 0 : 1;
+}
+
+
+int doom_get_exit_code(void)
+{
+    return doom_exit_code;
 }
 
 

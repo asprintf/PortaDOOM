@@ -222,9 +222,10 @@ void doom_set_getenv(doom_getenv_fn getenv_fn);
 /* Initializes DOOM and start things up. Call only call one */
 void doom_init(int argc, char** argv, int flags);
 
-/* Call this every frame */
-void doom_update(void); /* This will update at 35 FPS */
-void doom_force_update(void); /* This will run a frame everytime it's called, regardless of FPS. */
+/* Call this every frame. Returns 0 when DOOM has exited, non-zero otherwise. */
+int doom_update(void); /* This will update at 35 FPS */
+int doom_force_update(void); /* This will run a frame everytime it's called, regardless of FPS. */
+int doom_get_exit_code(void);
 
 /* Channels: 1 = indexed, 3 = RGB, 4 = RGBA */
 const unsigned char* doom_get_framebuffer(int channels);

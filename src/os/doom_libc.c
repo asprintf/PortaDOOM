@@ -92,14 +92,6 @@ static int doom_open_libc(doom_vfs_t* vfs, const char* filename, const char* mod
 }
 #endif
 
-#if defined(DOOM_IMPLEMENT_EXIT)
-static void doom_exit_libc(doom_vfs_t* vfs, int code)
-{
-    (void)vfs;
-    exit(code);
-}
-#endif
-
 #if defined(DOOM_IMPLEMENT_GETENV)
 static char* doom_getenv_libc(doom_vfs_t* vfs, const char* var)
 {
@@ -118,9 +110,6 @@ void doom_libc_init(void)
 #endif
 #if defined(DOOM_IMPLEMENT_PRINT)
     vfs.print = doom_print_libc;
-#endif
-#if defined(DOOM_IMPLEMENT_EXIT)
-    vfs.exit = doom_exit_libc;
 #endif
 #if defined(DOOM_IMPLEMENT_GETENV)
     vfs.getenv = doom_getenv_libc;

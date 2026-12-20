@@ -397,7 +397,7 @@ int main(int argc, char** argv)
         }
         
         SDL_LockMutex(audio_lock);
-        doom_update();
+        if (!doom_update()) done = true;
         SDL_UnlockMutex(audio_lock);
 
         // Blit DOOM's framebuffer onto our SDL texture

@@ -704,6 +704,7 @@ void FindResponseFile(void)
             {
                 doom_print("\nNo such response file!");
                 doom_exit(1);
+                return;
             }
             doom_printf("Found response file %s!\n", &myargv[i][1]);
             size = doom_file_size(handle);
