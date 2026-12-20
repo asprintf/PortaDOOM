@@ -326,36 +326,23 @@ int W_NumLumps(void)
 /* */
 int W_CheckNumForName(char* name)
 {
-    union
-    {
-        char s[9];
-        int x[2];
-    } name8;
-
-    int v1;
-    int v2;
+    char name8[9];
     lumpinfo_t* lump_p;
 
-    /* make the name into two integers for easy compares */
-    doom_strncpy(name8.s, name, 8);
+    doom_strncpy(name8, name, 8);
 
     /* in case the name was a fill 8 chars */
-    name8.s[8] = 0;
+    name8[8] = 0;
 
     /* case insensitive */
-    doom_strupr(name8.s);
-
-    v1 = name8.x[0];
-    v2 = name8.x[1];
-
+    doom_strupr(name8);
 
     /* scan backwards so patch lump files take precedence */
     lump_p = lumpinfo + numlumps;
 
     while (lump_p-- != lumpinfo)
     {
-        if (*(int*)lump_p->name == v1
-            && *(int*)&lump_p->name[4] == v2)
+        if (doom_strncmp(lump_p->name, name8, 8) == 0)
         {
             return (int)(lump_p - lumpinfo);
         }

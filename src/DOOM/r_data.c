@@ -394,10 +394,11 @@ byte* R_GetColumn(int tex, int col)
 /* */
 void R_InitTextures(void)
 {
-    maptexture_t* mtexture;
+    const byte* mtexture;
     texture_t* texture;
-    mappatch_t* mpatch;
+    const byte* mpatch;
     texpatch_t* patch;
+    int patchcount;
 
     int i;
     int j;
@@ -429,7 +430,7 @@ void R_InitTextures(void)
     /* Load the patch names from pnames.lmp. */
     name[8] = 0;
     names = W_CacheLumpName("PNAMES", PU_STATIC);
-    nummappatches = LONG(*((int*)names));
+    nummappatches = doom_read_i32_le((const byte*)names);
     name_p = names + 4;
     patchlookup = doom_malloc(nummappatches * sizeof(*patchlookup));
 
@@ -502,26 +503,27 @@ void R_InitTextures(void)
         if (offset > maxoff)
             I_Error("Error: R_InitTextures: bad texture directory");
 
-        mtexture = (maptexture_t*)((byte*)maptex + offset);
+        mtexture = (const byte*)maptex + offset;
+        patchcount = doom_read_i16_le(mtexture + 20);
 
         texture = textures[i] =
             Z_Malloc(sizeof(texture_t)
-                     + sizeof(texpatch_t) * (SHORT(mtexture->patchcount) - 1),
+                     + sizeof(texpatch_t) * (patchcount - 1),
                      PU_STATIC, 0);
 
-        texture->width = SHORT(mtexture->width);
-        texture->height = SHORT(mtexture->height);
-        texture->patchcount = SHORT(mtexture->patchcount);
+        texture->width = doom_read_i16_le(mtexture + 12);
+        texture->height = doom_read_i16_le(mtexture + 14);
+        texture->patchcount = (short)patchcount;
 
-        doom_memcpy(texture->name, mtexture->name, sizeof(texture->name));
-        mpatch = &mtexture->patches[0];
+        doom_memcpy(texture->name, mtexture, sizeof(texture->name));
+        mpatch = mtexture + 22;
         patch = &texture->patches[0];
 
-        for (j = 0; j < texture->patchcount; j++, mpatch++, patch++)
+        for (j = 0; j < texture->patchcount; j++, mpatch += 10, patch++)
         {
-            patch->originx = SHORT(mpatch->originx);
-            patch->originy = SHORT(mpatch->originy);
-            patch->patch = patchlookup[SHORT(mpatch->patch)];
+            patch->originx = doom_read_i16_le(mpatch + 0);
+            patch->originy = doom_read_i16_le(mpatch + 2);
+            patch->patch = patchlookup[doom_read_i16_le(mpatch + 4)];
             if (patch->patch == -1)
             {
                 /*I_Error("Error: R_InitTextures: Missing patch in texture %s", */
