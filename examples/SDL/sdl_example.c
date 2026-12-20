@@ -243,14 +243,6 @@ int main(int argc, char** argv)
     // Setup DOOM
     //-----------------------------------------------------------------------
 
-    // Change default bindings to modern
-    doom_set_default_int("key_up", DOOM_KEY_W);
-    doom_set_default_int("key_down", DOOM_KEY_S);
-    doom_set_default_int("key_strafeleft", DOOM_KEY_A);
-    doom_set_default_int("key_straferight", DOOM_KEY_D);
-    doom_set_default_int("key_use", DOOM_KEY_E);
-    doom_set_default_int("mouse_move", 0); // Mouse will not move forward
-
     // Setup resolution
     doom_set_resolution(WIDTH, HEIGHT);
 
@@ -303,7 +295,9 @@ int main(int argc, char** argv)
                     break;
 
                 case SDL_EVENT_KEY_DOWN:
-                    if (e.key.scancode == SDL_SCANCODE_END)
+                    if (!e.key.repeat &&
+                        (e.key.scancode == SDL_SCANCODE_END ||
+                         ((e.key.mod & SDL_KMOD_CTRL) && (e.key.mod & SDL_KMOD_ALT))))
                     {
                         active_mouse = !active_mouse;
                         SDL_SetWindowRelativeMouseMode(window, active_mouse ? true : false);
@@ -319,7 +313,15 @@ int main(int argc, char** argv)
                     break;
 
                 case SDL_EVENT_MOUSE_BUTTON_DOWN:
-                    if (active_mouse) doom_button_down(sdl_button_to_doom_button(e.button.button));
+                    if (!active_mouse)
+                    {
+                        active_mouse = 1;
+                        SDL_SetWindowRelativeMouseMode(window, true);
+                    }
+                    else
+                    {
+                        doom_button_down(sdl_button_to_doom_button(e.button.button));
+                    }
                     break;
 
                 case SDL_EVENT_MOUSE_BUTTON_UP:
