@@ -9,8 +9,9 @@
 #endif
 
 #if defined(DOOM_IMPLEMENT_PRINT)
-static void doom_print_libc(const char* str)
+static void doom_print_libc(doom_vfs_t* vfs, const char* str)
 {
+    (void)vfs;
     printf("%s", str);
 }
 #endif
@@ -28,80 +29,104 @@ static void doom_free_libc(void* ptr)
 #endif
 
 #if defined(DOOM_IMPLEMENT_FILE_IO)
-static void* doom_open_libc(const char* filename, const char* mode)
+typedef struct
 {
-    return fopen(filename, mode);
+    doom_file_t base;
+    FILE* fp;
+} doom_libc_file_t;
+
+static void doom_close_libc(doom_file_t* file)
+{
+    doom_libc_file_t* lf = (doom_libc_file_t*)file;
+    if (lf->fp)
+    {
+        fclose(lf->fp);
+        lf->fp = 0;
+    }
 }
 
-static void doom_close_libc(void* handle)
+static int doom_read_libc(doom_file_t* file, void* buf, int count, int offset)
 {
-    fclose((FILE*)handle);
+    doom_libc_file_t* lf = (doom_libc_file_t*)file;
+    if (!lf->fp) return -1;
+    if (fseek(lf->fp, (long)offset, SEEK_SET) != 0) return -1;
+    return (int)fread(buf, 1, (size_t)count, lf->fp);
 }
 
-static int doom_read_libc(void* handle, void* buf, int count)
+static int doom_write_libc(doom_file_t* file, const void* buf, int count, int offset)
 {
-    return (int)fread(buf, 1, (size_t)count, (FILE*)handle);
+    doom_libc_file_t* lf = (doom_libc_file_t*)file;
+    if (!lf->fp) return -1;
+    if (fseek(lf->fp, (long)offset, SEEK_SET) != 0) return -1;
+    return (int)fwrite(buf, 1, (size_t)count, lf->fp);
 }
 
-static int doom_write_libc(void* handle, const void* buf, int count)
+static int doom_size_libc(doom_file_t* file)
 {
-    return (int)fwrite(buf, 1, (size_t)count, (FILE*)handle);
+    doom_libc_file_t* lf = (doom_libc_file_t*)file;
+    long sz;
+    if (!lf->fp) return -1;
+    if (fseek(lf->fp, 0, SEEK_END) != 0) return -1;
+    sz = ftell(lf->fp);
+    return (int)sz;
 }
 
-static int doom_seek_libc(void* handle, int offset, doom_seek_t origin)
-{
-    int whence = SEEK_SET;
-    if (origin == DOOM_SEEK_CUR) whence = SEEK_CUR;
-    else if (origin == DOOM_SEEK_END) whence = SEEK_END;
-    return fseek((FILE*)handle, (long)offset, whence);
-}
+static const doom_file_ops_t doom_libc_file_ops = {
+    1,
+    doom_close_libc,
+    doom_read_libc,
+    doom_write_libc,
+    doom_size_libc
+};
 
-static int doom_tell_libc(void* handle)
+static int doom_open_libc(doom_vfs_t* vfs, const char* filename, const char* mode, doom_file_t* out_file)
 {
-    return (int)ftell((FILE*)handle);
-}
-
-static int doom_eof_libc(void* handle)
-{
-    return feof((FILE*)handle);
+    doom_libc_file_t* lf = (doom_libc_file_t*)out_file;
+    FILE* fp;
+    (void)vfs;
+    fp = fopen(filename, mode);
+    if (!fp) return -1;
+    lf->base.ops = &doom_libc_file_ops;
+    lf->fp = fp;
+    return 0;
 }
 #endif
 
 #if defined(DOOM_IMPLEMENT_EXIT)
-static void doom_exit_libc(int code)
+static void doom_exit_libc(doom_vfs_t* vfs, int code)
 {
+    (void)vfs;
     exit(code);
 }
 #endif
 
 #if defined(DOOM_IMPLEMENT_GETENV)
-static char* doom_getenv_libc(const char* var)
+static char* doom_getenv_libc(doom_vfs_t* vfs, const char* var)
 {
+    (void)vfs;
     return getenv(var);
 }
 #endif
 
 void doom_libc_init(void)
 {
-#if defined(DOOM_IMPLEMENT_PRINT)
-    doom_set_print(doom_print_libc);
-#endif
-#if defined(DOOM_IMPLEMENT_MALLOC)
-    doom_set_malloc(doom_malloc_libc, doom_free_libc);
-#endif
+    doom_vfs_t vfs = { 0 };
+    vfs.version = 1;
 #if defined(DOOM_IMPLEMENT_FILE_IO)
-    doom_set_file_io(doom_open_libc,
-                     doom_close_libc,
-                     doom_read_libc,
-                     doom_write_libc,
-                     doom_seek_libc,
-                     doom_tell_libc,
-                     doom_eof_libc);
+    vfs.file_struct_size = (int)sizeof(doom_libc_file_t);
+    vfs.open = doom_open_libc;
+#endif
+#if defined(DOOM_IMPLEMENT_PRINT)
+    vfs.print = doom_print_libc;
 #endif
 #if defined(DOOM_IMPLEMENT_EXIT)
-    doom_set_exit(doom_exit_libc);
+    vfs.exit = doom_exit_libc;
 #endif
 #if defined(DOOM_IMPLEMENT_GETENV)
-    doom_set_getenv(doom_getenv_libc);
+    vfs.getenv = doom_getenv_libc;
+#endif
+    doom_set_vfs(&vfs);
+#if defined(DOOM_IMPLEMENT_MALLOC)
+    doom_set_malloc(doom_malloc_libc, doom_free_libc);
 #endif
 }

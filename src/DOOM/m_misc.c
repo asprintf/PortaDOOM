@@ -262,11 +262,9 @@ int M_ReadFile(char const* name, byte** buffer)
                       "Error: Couldn't read file %s", name);
         I_Error(error_buf);
     }
-    doom_seek(handle, 0, DOOM_SEEK_END);
-    length = doom_tell(handle);
-    doom_seek(handle, 0, DOOM_SEEK_SET);
+    length = doom_file_size(handle);
     buf = Z_Malloc(length, PU_STATIC, 0);
-    count = doom_read(handle, buf, length);
+    count = doom_read_at(handle, buf, length, 0);
     doom_close(handle);
 
     if (count < length)
@@ -351,14 +349,19 @@ void M_LoadDefaults(void)
     f = doom_open(defaultfile, "r");
     if (f)
     {
-        while (!doom_eof(f))
+        int eof = 0;
+        while (!eof)
         {
             /* def */
             int arg_read = 0;
-            char c;
+            char c = 0;
             for (i = 0; i < 79; ++i)
             {
-                doom_read(f, &c, 1);
+                if (doom_read(f, &c, 1) != 1)
+                {
+                    eof = 1;
+                    break;
+                }
                 if (c == ' ' || c == '\n' || c == '\t')
                 {
                     if (i > 0) arg_read++;
@@ -367,24 +370,34 @@ void M_LoadDefaults(void)
                 def[i] = c;
             }
             def[i] = '\0';
+            if (eof) break;
 
             /* Ignore spaces */
             if (c != '\n')
             {
                 while (1)
                 {
-                    doom_read(f, &c, 1);
+                    if (doom_read(f, &c, 1) != 1)
+                    {
+                        eof = 1;
+                        break;
+                    }
                     if (c != ' ' && c != '\t') break;
                 }
 
                 /* strparam */
                 i = 0;
-                if (c != '\n')
+                if (!eof && c != '\n')
                 {
                     for (; i < 260;)
                     {
                         strparm[i++] = c;
-                        doom_read(f, &c, 1);
+                        if (doom_read(f, &c, 1) != 1)
+                        {
+                            eof = 1;
+                            if (i > 0) arg_read++;
+                            break;
+                        }
                         if (c == '\n')
                         {
                             if (i > 0) arg_read++;

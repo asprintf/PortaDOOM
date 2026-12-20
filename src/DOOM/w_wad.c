@@ -144,9 +144,7 @@ void W_AddFile(char* filename)
         fileinfo = &singleinfo;
         singleinfo.filepos = 0;
         /*singleinfo.size = LONG(filelength(handle)); */
-        doom_seek(handle, 0, DOOM_SEEK_END);
-        singleinfo.size = doom_tell(handle);
-        doom_seek(handle, 0, DOOM_SEEK_SET);
+        singleinfo.size = doom_file_size(handle);
         ExtractFileBase(filename, singleinfo.name);
         numlumps++;
     }
@@ -170,8 +168,7 @@ void W_AddFile(char* filename)
         header.infotableofs = LONG(header.infotableofs);
         length = header.numlumps * sizeof(filelump_t);
         fileinfo = allocated = doom_malloc(length);
-        doom_seek(handle, header.infotableofs, DOOM_SEEK_SET);
-        doom_read(handle, fileinfo, length);
+        doom_read_at(handle, fileinfo, length, header.infotableofs);
         numlumps += header.numlumps;
     }
 
@@ -237,8 +234,7 @@ void W_Reload(void)
     header.infotableofs = LONG(header.infotableofs);
     length = lumpcount * sizeof(filelump_t);
     fileinfo = doom_malloc(length);
-    doom_seek(handle, header.infotableofs, DOOM_SEEK_SET);
-    doom_read(handle, fileinfo, length);
+    doom_read_at(handle, fileinfo, length, header.infotableofs);
 
     /* Fill in lumpinfo */
     lump_p = &lumpinfo[reloadlump];
@@ -450,8 +446,7 @@ void W_ReadLump(int lump, void* dest)
     else
         handle = l->handle;
 
-    doom_seek(handle, l->position, DOOM_SEEK_SET);
-    c = doom_read(handle, dest, l->size);
+    c = doom_read_at(handle, dest, l->size, l->position);
 
     if (c < l->size)
     {

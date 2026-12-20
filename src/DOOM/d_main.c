@@ -706,11 +706,9 @@ void FindResponseFile(void)
                 doom_exit(1);
             }
             doom_printf("Found response file %s!\n", &myargv[i][1]);
-            doom_seek(handle, 0, DOOM_SEEK_END);
-            size = doom_tell(handle);
-            doom_seek(handle, 0, DOOM_SEEK_SET);
+            size = doom_file_size(handle);
             file = doom_malloc(size);
-            doom_read(handle, file, size * 1);
+            doom_read_at(handle, file, size * 1, 0);
             doom_close(handle);
 
             /* KEEP ALL CMDLINE ARGS FOLLOWING @RESPONSEFILE ARG */

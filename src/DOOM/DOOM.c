@@ -25,19 +25,22 @@ static char itoa_buf[20];
 
 char error_buf[260];
 int doom_flags = 0;
-doom_print_fn doom_print = 0;
 doom_malloc_fn doom_malloc = 0;
 doom_free_fn doom_free = 0;
-doom_open_fn doom_open = 0;
-doom_close_fn doom_close = 0;
-doom_read_fn doom_read = 0;
-doom_write_fn doom_write = 0;
-doom_seek_fn doom_seek = 0;
-doom_tell_fn doom_tell = 0;
-doom_eof_fn doom_eof = 0;
-doom_gettime_fn doom_gettime = 0;
-doom_exit_fn doom_exit = 0;
-doom_getenv_fn doom_getenv = 0;
+
+static doom_vfs_t active_vfs = { 0 };
+
+static doom_print_fn legacy_print = 0;
+static doom_open_fn legacy_open = 0;
+static doom_close_fn legacy_close = 0;
+static doom_read_fn legacy_read = 0;
+static doom_write_fn legacy_write = 0;
+static doom_seek_fn legacy_seek = 0;
+static doom_tell_fn legacy_tell = 0;
+static doom_eof_fn legacy_eof = 0;
+static doom_gettime_fn legacy_gettime_cb = 0;
+static doom_exit_fn legacy_exit_cb = 0;
+static doom_getenv_fn legacy_getenv_cb = 0;
 
 
 void D_DoomLoop(void);
@@ -46,19 +49,232 @@ void I_UpdateSound(void);
 unsigned long I_TickSong(void);
 
 
-static void doom_print_noop(const char* str) { (void)str; }
 static void* doom_malloc_noop(int size) { (void)size; return 0; }
 static void doom_free_noop(void* ptr) { (void)ptr; }
-static void* doom_open_noop(const char* filename, const char* mode) { (void)filename; (void)mode; return 0; }
-static void doom_close_noop(void* handle) { (void)handle; }
-static int doom_read_noop(void* handle, void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
-static int doom_write_noop(void* handle, const void* buf, int count) { (void)handle; (void)buf; (void)count; return -1; }
-static int doom_seek_noop(void* handle, int offset, doom_seek_t origin) { (void)handle; (void)offset; (void)origin; return -1; }
-static int doom_tell_noop(void* handle) { (void)handle; return -1; }
-static int doom_eof_noop(void* handle) { (void)handle; return 1; }
-static void doom_gettime_noop(int* sec, int* usec) { *sec = 0; *usec = 0; }
-static void doom_exit_noop(int code) { (void)code; }
-static char* doom_getenv_noop(const char* var) { (void)var; return 0; }
+
+static int doom_vfs_open_noop(doom_vfs_t* vfs, const char* filename, const char* mode, doom_file_t* out_file)
+{
+    (void)vfs; (void)filename; (void)mode; (void)out_file;
+    return -1;
+}
+
+static void doom_vfs_gettime_noop(doom_vfs_t* vfs, int* sec, int* usec)
+{
+    (void)vfs;
+    *sec = 0;
+    *usec = 0;
+}
+
+static void doom_vfs_print_noop(doom_vfs_t* vfs, const char* str)
+{
+    (void)vfs; (void)str;
+}
+
+static char* doom_vfs_getenv_noop(doom_vfs_t* vfs, const char* var)
+{
+    (void)vfs; (void)var;
+    return 0;
+}
+
+static void doom_vfs_exit_noop(doom_vfs_t* vfs, int code)
+{
+    (void)vfs; (void)code;
+}
+
+static void doom_vfs_ensure_defaults(void)
+{
+    if (active_vfs.file_struct_size < (int)sizeof(doom_file_t))
+        active_vfs.file_struct_size = (int)sizeof(doom_file_t);
+    if (!active_vfs.open) active_vfs.open = doom_vfs_open_noop;
+    if (!active_vfs.gettime) active_vfs.gettime = doom_vfs_gettime_noop;
+    if (!active_vfs.print) active_vfs.print = doom_vfs_print_noop;
+    if (!active_vfs.getenv) active_vfs.getenv = doom_vfs_getenv_noop;
+    if (!active_vfs.exit) active_vfs.exit = doom_vfs_exit_noop;
+}
+
+typedef struct
+{
+    doom_file_t base;
+    void* handle;
+} doom_legacy_file_t;
+
+static void legacy_file_close(doom_file_t* file)
+{
+    doom_legacy_file_t* lf = (doom_legacy_file_t*)file;
+    if (legacy_close && lf->handle) legacy_close(lf->handle);
+}
+
+static int legacy_file_read(doom_file_t* file, void* buf, int count, int offset)
+{
+    doom_legacy_file_t* lf = (doom_legacy_file_t*)file;
+    if (!legacy_read || !lf->handle) return -1;
+    if (legacy_seek) legacy_seek(lf->handle, offset, DOOM_SEEK_SET);
+    return legacy_read(lf->handle, buf, count);
+}
+
+static int legacy_file_write(doom_file_t* file, const void* buf, int count, int offset)
+{
+    doom_legacy_file_t* lf = (doom_legacy_file_t*)file;
+    if (!legacy_write || !lf->handle) return -1;
+    if (legacy_seek) legacy_seek(lf->handle, offset, DOOM_SEEK_SET);
+    return legacy_write(lf->handle, buf, count);
+}
+
+static int legacy_file_size(doom_file_t* file)
+{
+    doom_legacy_file_t* lf = (doom_legacy_file_t*)file;
+    int sz;
+    if (!legacy_seek || !legacy_tell || !lf->handle) return -1;
+    legacy_seek(lf->handle, 0, DOOM_SEEK_END);
+    sz = legacy_tell(lf->handle);
+    legacy_seek(lf->handle, 0, DOOM_SEEK_SET);
+    return sz;
+}
+
+static const doom_file_ops_t legacy_file_ops = {
+    1,
+    legacy_file_close,
+    legacy_file_read,
+    legacy_file_write,
+    legacy_file_size
+};
+
+static int legacy_open_bridge(doom_vfs_t* vfs, const char* filename, const char* mode, doom_file_t* out_file)
+{
+    void* h;
+    doom_legacy_file_t* lf = (doom_legacy_file_t*)out_file;
+    (void)vfs;
+    if (!legacy_open) return -1;
+    h = legacy_open(filename, mode);
+    if (!h) return -1;
+    lf->base.ops = &legacy_file_ops;
+    lf->handle = h;
+    return 0;
+}
+
+static void legacy_print_bridge(doom_vfs_t* vfs, const char* str)
+{
+    (void)vfs;
+    if (legacy_print) legacy_print(str);
+}
+
+static void legacy_gettime_bridge(doom_vfs_t* vfs, int* sec, int* usec)
+{
+    (void)vfs;
+    if (legacy_gettime_cb) legacy_gettime_cb(sec, usec);
+}
+
+static void legacy_exit_bridge(doom_vfs_t* vfs, int code)
+{
+    (void)vfs;
+    if (legacy_exit_cb) legacy_exit_cb(code);
+}
+
+static char* legacy_getenv_bridge(doom_vfs_t* vfs, const char* var)
+{
+    (void)vfs;
+    return legacy_getenv_cb ? legacy_getenv_cb(var) : 0;
+}
+
+typedef struct
+{
+    int pos;
+    void* align_pad;
+} doom_file_hdr_t;
+
+void doom_print(const char* str)
+{
+    doom_vfs_ensure_defaults();
+    active_vfs.print(&active_vfs, str);
+}
+
+void doom_gettime(int* sec, int* usec)
+{
+    doom_vfs_ensure_defaults();
+    active_vfs.gettime(&active_vfs, sec, usec);
+}
+
+void doom_exit(int code)
+{
+    doom_vfs_ensure_defaults();
+    active_vfs.exit(&active_vfs, code);
+}
+
+char* doom_getenv(const char* var)
+{
+    doom_vfs_ensure_defaults();
+    return active_vfs.getenv(&active_vfs, var);
+}
+
+void* doom_open(const char* filename, const char* mode)
+{
+    doom_file_hdr_t* hdr;
+    doom_file_t* file;
+    doom_vfs_ensure_defaults();
+    if (!doom_malloc) return 0;
+    hdr = (doom_file_hdr_t*)doom_malloc((int)sizeof(doom_file_hdr_t) + active_vfs.file_struct_size);
+    if (!hdr) return 0;
+    file = (doom_file_t*)(hdr + 1);
+    file->ops = 0;
+    if (active_vfs.open(&active_vfs, filename, mode, file) != 0 || !file->ops)
+    {
+        doom_free(hdr);
+        return 0;
+    }
+    hdr->pos = 0;
+    return hdr;
+}
+
+void doom_close(void* handle)
+{
+    doom_file_hdr_t* hdr = (doom_file_hdr_t*)handle;
+    doom_file_t* file;
+    if (!hdr) return;
+    file = (doom_file_t*)(hdr + 1);
+    if (file->ops && file->ops->close) file->ops->close(file);
+    doom_free(hdr);
+}
+
+int doom_read_at(void* handle, void* buf, int count, int offset)
+{
+    doom_file_hdr_t* hdr = (doom_file_hdr_t*)handle;
+    doom_file_t* file;
+    if (!hdr) return -1;
+    file = (doom_file_t*)(hdr + 1);
+    if (!file->ops || !file->ops->read) return -1;
+    return file->ops->read(file, buf, count, offset);
+}
+
+int doom_read(void* handle, void* buf, int count)
+{
+    doom_file_hdr_t* hdr = (doom_file_hdr_t*)handle;
+    int n = doom_read_at(handle, buf, count, hdr ? hdr->pos : 0);
+    if (hdr && n > 0) hdr->pos += n;
+    return n;
+}
+
+int doom_write(void* handle, const void* buf, int count)
+{
+    doom_file_hdr_t* hdr = (doom_file_hdr_t*)handle;
+    doom_file_t* file;
+    int n;
+    if (!hdr) return -1;
+    file = (doom_file_t*)(hdr + 1);
+    if (!file->ops || !file->ops->write) return -1;
+    n = file->ops->write(file, buf, count, hdr->pos);
+    if (n > 0) hdr->pos += n;
+    return n;
+}
+
+int doom_file_size(void* handle)
+{
+    doom_file_hdr_t* hdr = (doom_file_hdr_t*)handle;
+    doom_file_t* file;
+    if (!hdr) return -1;
+    file = (doom_file_t*)(hdr + 1);
+    if (!file->ops || !file->ops->size) return -1;
+    return file->ops->size(file);
+}
 
 
 void doom_memset(void* ptr, int value, int num)
@@ -688,9 +904,20 @@ void doom_set_default_string(const char* name, const char* value)
 }
 
 
+void doom_set_vfs(const doom_vfs_t* vfs)
+{
+    if (vfs)
+        active_vfs = *vfs;
+    else
+        doom_memset(&active_vfs, 0, (int)sizeof(active_vfs));
+    doom_vfs_ensure_defaults();
+}
+
+
 void doom_set_print(doom_print_fn print_fn)
 {
-    doom_print = print_fn;
+    legacy_print = print_fn;
+    active_vfs.print = print_fn ? legacy_print_bridge : doom_vfs_print_noop;
 }
 
 
@@ -822,49 +1049,45 @@ void doom_set_file_io(doom_open_fn open_fn,
                       doom_tell_fn tell_fn,
                       doom_eof_fn eof_fn)
 {
-    doom_open = open_fn;
-    doom_close = close_fn;
-    doom_read = read_fn;
-    doom_write = write_fn;
-    doom_seek = seek_fn;
-    doom_tell = tell_fn;
-    doom_eof = eof_fn;
+    legacy_open = open_fn;
+    legacy_close = close_fn;
+    legacy_read = read_fn;
+    legacy_write = write_fn;
+    legacy_seek = seek_fn;
+    legacy_tell = tell_fn;
+    legacy_eof = eof_fn;
+    if (active_vfs.file_struct_size < (int)sizeof(doom_legacy_file_t))
+        active_vfs.file_struct_size = (int)sizeof(doom_legacy_file_t);
+    active_vfs.open = open_fn ? legacy_open_bridge : doom_vfs_open_noop;
 }
 
 
 void doom_set_gettime(doom_gettime_fn gettime_fn)
 {
-    doom_gettime = gettime_fn;
+    legacy_gettime_cb = gettime_fn;
+    active_vfs.gettime = gettime_fn ? legacy_gettime_bridge : doom_vfs_gettime_noop;
 }
 
 
 void doom_set_exit(doom_exit_fn exit_fn)
 {
-    doom_exit = exit_fn;
+    legacy_exit_cb = exit_fn;
+    active_vfs.exit = exit_fn ? legacy_exit_bridge : doom_vfs_exit_noop;
 }
 
 
 void doom_set_getenv(doom_getenv_fn getenv_fn)
 {
-    doom_getenv = getenv_fn;
+    legacy_getenv_cb = getenv_fn;
+    active_vfs.getenv = getenv_fn ? legacy_getenv_bridge : doom_vfs_getenv_noop;
 }
 
 
 void doom_init(int argc, char** argv, int flags)
 {
-    if (!doom_print) doom_print = doom_print_noop;
     if (!doom_malloc) doom_malloc = doom_malloc_noop;
     if (!doom_free) doom_free = doom_free_noop;
-    if (!doom_open) doom_open = doom_open_noop;
-    if (!doom_close) doom_close = doom_close_noop;
-    if (!doom_read) doom_read = doom_read_noop;
-    if (!doom_write) doom_write = doom_write_noop;
-    if (!doom_seek) doom_seek = doom_seek_noop;
-    if (!doom_tell) doom_tell = doom_tell_noop;
-    if (!doom_eof) doom_eof = doom_eof_noop;
-    if (!doom_gettime) doom_gettime = doom_gettime_noop;
-    if (!doom_exit) doom_exit = doom_exit_noop;
-    if (!doom_getenv) doom_getenv = doom_getenv_noop;
+    doom_vfs_ensure_defaults();
 
     screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT);
     final_screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);

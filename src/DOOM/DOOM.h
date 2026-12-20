@@ -80,6 +80,34 @@ typedef void(*doom_gettime_fn)(int* sec, int* usec);
 typedef void(*doom_exit_fn)(int code);
 typedef char*(*doom_getenv_fn)(const char* var);
 
+typedef struct doom_file_ops_s doom_file_ops_t;
+
+typedef struct
+{
+    const doom_file_ops_t* ops;
+} doom_file_t;
+
+struct doom_file_ops_s
+{
+    int version;
+    void (*close)(doom_file_t* file);
+    int (*read)(doom_file_t* file, void* buf, int count, int offset);
+    int (*write)(doom_file_t* file, const void* buf, int count, int offset);
+    int (*size)(doom_file_t* file);
+};
+
+typedef struct doom_vfs_s
+{
+    int version;
+    int file_struct_size;
+    void* user_data;
+    int (*open)(struct doom_vfs_s* vfs, const char* filename, const char* mode, doom_file_t* out_file);
+    void (*gettime)(struct doom_vfs_s* vfs, int* sec, int* usec);
+    void (*print)(struct doom_vfs_s* vfs, const char* str);
+    char* (*getenv)(struct doom_vfs_s* vfs, const char* var);
+    void (*exit)(struct doom_vfs_s* vfs, int code);
+} doom_vfs_t;
+
 
 /* Doom key mapping */
 typedef enum
@@ -176,6 +204,7 @@ void doom_set_default_int(const char* name, int value);
 void doom_set_default_string(const char* name, const char* value);
 
 /* set callbacks */
+void doom_set_vfs(const doom_vfs_t* vfs);
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
 void doom_set_heap(void* buf, int size);
