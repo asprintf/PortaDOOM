@@ -47,7 +47,7 @@ void P_ArchivePlayers(void)
 {
     int i;
     int j;
-    player_t* dest;
+    player_t tmp;
 
     for (i = 0; i < MAXPLAYERS; i++)
     {
@@ -56,17 +56,17 @@ void P_ArchivePlayers(void)
 
         PADSAVEP();
 
-        dest = (player_t*)save_p;
-        doom_memcpy(dest, &players[i], sizeof(player_t));
-        save_p += sizeof(player_t);
+        doom_memcpy(&tmp, &players[i], sizeof(player_t));
         for (j = 0; j < NUMPSPRITES; j++)
         {
-            if (dest->psprites[j].state)
+            if (tmp.psprites[j].state)
             {
-                dest->psprites[j].state
-                    = (state_t*)(dest->psprites[j].state - states);
+                tmp.psprites[j].state
+                    = (state_t*)(tmp.psprites[j].state - states);
             }
         }
+        doom_memcpy(save_p, &tmp, sizeof(player_t));
+        save_p += sizeof(player_t);
     }
 }
 
@@ -225,7 +225,7 @@ typedef enum
 void P_ArchiveThinkers(void)
 {
     thinker_t* th;
-    mobj_t* mobj;
+    mobj_t mobj;
 
     /* save off the current thinkers */
     for (th = thinkercap.next; th != &thinkercap; th = th->next)
@@ -234,13 +234,13 @@ void P_ArchiveThinkers(void)
         {
             *save_p++ = tc_mobj;
             PADSAVEP();
-            mobj = (mobj_t*)save_p;
-            doom_memcpy(mobj, th, sizeof(*mobj));
-            save_p += sizeof(*mobj);
-            mobj->state = (state_t*)(mobj->state - states);
+            doom_memcpy(&mobj, th, sizeof(mobj));
+            mobj.state = (state_t*)(mobj.state - states);
 
-            if (mobj->player)
-                mobj->player = (player_t*)((mobj->player - players) + 1);
+            if (mobj.player)
+                mobj.player = (player_t*)((mobj.player - players) + 1);
+            doom_memcpy(save_p, &mobj, sizeof(mobj));
+            save_p += sizeof(mobj);
             continue;
         }
 
@@ -350,13 +350,13 @@ enum
 void P_ArchiveSpecials(void)
 {
     thinker_t* th;
-    ceiling_t* ceiling;
-    vldoor_t* door;
-    floormove_t* floor;
-    plat_t* plat;
-    lightflash_t* flash;
-    strobe_t* strobe;
-    glow_t* glow;
+    ceiling_t ceiling;
+    vldoor_t door;
+    floormove_t floor;
+    plat_t plat;
+    lightflash_t flash;
+    strobe_t strobe;
+    glow_t glow;
     int i;
 
     /* save off the current thinkers */
@@ -372,10 +372,10 @@ void P_ArchiveSpecials(void)
             {
                 *save_p++ = tc_ceiling;
                 PADSAVEP();
-                ceiling = (ceiling_t*)save_p;
-                doom_memcpy(ceiling, th, sizeof(*ceiling));
-                save_p += sizeof(*ceiling);
-                ceiling->sector = (sector_t*)(ceiling->sector - sectors);
+                doom_memcpy(&ceiling, th, sizeof(ceiling));
+                ceiling.sector = (sector_t*)(ceiling.sector - sectors);
+                doom_memcpy(save_p, &ceiling, sizeof(ceiling));
+                save_p += sizeof(ceiling);
             }
             continue;
         }
@@ -384,10 +384,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_ceiling;
             PADSAVEP();
-            ceiling = (ceiling_t*)save_p;
-            doom_memcpy(ceiling, th, sizeof(*ceiling));
-            save_p += sizeof(*ceiling);
-            ceiling->sector = (sector_t*)(ceiling->sector - sectors);
+            doom_memcpy(&ceiling, th, sizeof(ceiling));
+            ceiling.sector = (sector_t*)(ceiling.sector - sectors);
+            doom_memcpy(save_p, &ceiling, sizeof(ceiling));
+            save_p += sizeof(ceiling);
             continue;
         }
 
@@ -395,10 +395,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_door;
             PADSAVEP();
-            door = (vldoor_t*)save_p;
-            doom_memcpy(door, th, sizeof(*door));
-            save_p += sizeof(*door);
-            door->sector = (sector_t*)(door->sector - sectors);
+            doom_memcpy(&door, th, sizeof(door));
+            door.sector = (sector_t*)(door.sector - sectors);
+            doom_memcpy(save_p, &door, sizeof(door));
+            save_p += sizeof(door);
             continue;
         }
 
@@ -406,10 +406,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_floor;
             PADSAVEP();
-            floor = (floormove_t*)save_p;
-            doom_memcpy(floor, th, sizeof(*floor));
-            save_p += sizeof(*floor);
-            floor->sector = (sector_t*)(floor->sector - sectors);
+            doom_memcpy(&floor, th, sizeof(floor));
+            floor.sector = (sector_t*)(floor.sector - sectors);
+            doom_memcpy(save_p, &floor, sizeof(floor));
+            save_p += sizeof(floor);
             continue;
         }
 
@@ -417,10 +417,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_plat;
             PADSAVEP();
-            plat = (plat_t*)save_p;
-            doom_memcpy(plat, th, sizeof(*plat));
-            save_p += sizeof(*plat);
-            plat->sector = (sector_t*)(plat->sector - sectors);
+            doom_memcpy(&plat, th, sizeof(plat));
+            plat.sector = (sector_t*)(plat.sector - sectors);
+            doom_memcpy(save_p, &plat, sizeof(plat));
+            save_p += sizeof(plat);
             continue;
         }
 
@@ -428,10 +428,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_flash;
             PADSAVEP();
-            flash = (lightflash_t*)save_p;
-            doom_memcpy(flash, th, sizeof(*flash));
-            save_p += sizeof(*flash);
-            flash->sector = (sector_t*)(flash->sector - sectors);
+            doom_memcpy(&flash, th, sizeof(flash));
+            flash.sector = (sector_t*)(flash.sector - sectors);
+            doom_memcpy(save_p, &flash, sizeof(flash));
+            save_p += sizeof(flash);
             continue;
         }
 
@@ -439,10 +439,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_strobe;
             PADSAVEP();
-            strobe = (strobe_t*)save_p;
-            doom_memcpy(strobe, th, sizeof(*strobe));
-            save_p += sizeof(*strobe);
-            strobe->sector = (sector_t*)(strobe->sector - sectors);
+            doom_memcpy(&strobe, th, sizeof(strobe));
+            strobe.sector = (sector_t*)(strobe.sector - sectors);
+            doom_memcpy(save_p, &strobe, sizeof(strobe));
+            save_p += sizeof(strobe);
             continue;
         }
 
@@ -450,10 +450,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_glow;
             PADSAVEP();
-            glow = (glow_t*)save_p;
-            doom_memcpy(glow, th, sizeof(*glow));
-            save_p += sizeof(*glow);
-            glow->sector = (sector_t*)(glow->sector - sectors);
+            doom_memcpy(&glow, th, sizeof(glow));
+            glow.sector = (sector_t*)(glow.sector - sectors);
+            doom_memcpy(save_p, &glow, sizeof(glow));
+            save_p += sizeof(glow);
             continue;
         }
     }
