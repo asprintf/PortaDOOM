@@ -61,30 +61,36 @@ See `LICENSE` and the DOOM Source Code License at the end of this file.
 - Full color mode (Don't use COLORMAPS, use full 24 bits RGB)
 
 ## Usage
-Call `doom_init()`, then call `doom_update()` every frame, or as often as you can. This will run DOOM, without any video, inputs, sounds or music.
+Call `doom_os_init()` (when using the built-in OS backend) and `doom_init()`, then call `doom_update()` every frame until it returns `0`. This will run DOOM without any video, inputs, sounds, or music.
 
 ```c
+#define DOOM_IMPLEMENT_PRINT
+#define DOOM_IMPLEMENT_MALLOC
+#define DOOM_IMPLEMENT_FILE_IO
+#define DOOM_IMPLEMENT_GETTIME
+#define DOOM_IMPLEMENT_EXIT
+#define DOOM_IMPLEMENT_GETENV
 #define DOOM_IMPLEMENTATION
 #include "PureDOOM.h"
 
 int main(int argc, char** argv)
 {
+    doom_os_init();
     doom_init(argc, argv, 0);
-    while (1)
+    while (doom_update())
     {
-        doom_update();
     }
-    return 0;
+    return doom_get_exit_code();
 }
 ```
 
 ## Enable features
-Most standard headers are available on most platforms. Define these preprocessors to toggle these features.
+Most standard headers are available on most platforms. Define these preprocessors before `#include "PureDOOM.h"` (or when compiling `src/os/`) to toggle the built-in OS backend:
 
 - `DOOM_IMPLEMENT_PRINT`. Allows printf, requires `<stdio.h>`
 - `DOOM_IMPLEMENT_MALLOC`. Allows malloc/free, requires `<stdlib.h>`
-- `DOOM_IMPLEMENT_FILE_IO`. Allows FILE, requires `<stdio.h>`
-- `DOOM_IMPLEMENT_GETTIME`. Requires `<sys/time.h>` or `<winsock.h>`
+- `DOOM_IMPLEMENT_FILE_IO`. Allows `FILE*` VFS I/O, requires `<stdio.h>`
+- `DOOM_IMPLEMENT_GETTIME`. Requires `<sys/time.h>` (POSIX) or `<windows.h>` (Win32)
 - `DOOM_IMPLEMENT_EXIT`. Allows exit(), requires `<stdlib.h>`
 - `DOOM_IMPLEMENT_GETENV`. Requires `<stdlib.h>`
 
@@ -111,11 +117,9 @@ void doom_set_getenv(doom_getenv_fn getenv_fn);
 Every frame, after having called `doom_update()`, you can get the screen pixels with `doom_get_framebuffer` and display it as you please.
 
 ```c
-while (1)
+while (doom_update())
 {
-    const unsigned char* framebuffer;
-    doom_update();
-    framebuffer = doom_get_framebuffer(4); /* RGBA */
+    const unsigned char* framebuffer = doom_get_framebuffer(4); /* RGBA */
     /* ... Display framebuffer */
 }
 ```
@@ -138,11 +142,14 @@ Here is a quick example using SDL audio callback:
 ```c
 void sdl_audio_callback(void* userdata, Uint8* stream, int len)
 {
+    short* buffer;
+    (void)userdata;
+
     SDL_LockAudio();
-    int16_t* buffer = doom_get_sound_buffer(len);
+    buffer = doom_get_sound_buffer();
     SDL_UnlockAudio();
 
-    memcpy(stream, buffer, len);
+    memcpy(stream, buffer, len > 2048 ? 2048 : len);
 }
 ```
 
@@ -169,7 +176,7 @@ Uint32 tick_music(Uint32 interval, void *param)
 ```
 
 ## Change default settings
-Default input setup in DOOM's source is not modern. It uses Arrows to move and `','` / `'.'` to strafe. You can call `doom_set_default_int` and `doom_set_default_str` to change them:
+Default input setup in DOOM's source is not modern. It uses Arrows to move and `','` / `'.'` to strafe. You can call `doom_set_default_int` and `doom_set_default_string` to change them:
 
 ```c
 /* Change default bindings to modern mapping */
@@ -181,10 +188,10 @@ doom_set_default_int("key_use",         DOOM_KEY_E);
 doom_set_default_int("mouse_move",      0); /* Mouse will not move forward */
 ```
 
-Refer to the defaults in `m_misc.cpp` for the complete list.
+Refer to the defaults in `src/DOOM/m_misc.c` for the complete list.
 
 ## Working SDL Example
-See the file `src/sdl_example.c` for a complete SDL example.
+See [examples/SDL/sdl_example.c](examples/SDL/sdl_example.c) for a complete SDL3 example.
 
 # DOOM LICENSE
 ```
