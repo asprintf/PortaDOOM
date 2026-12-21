@@ -172,13 +172,14 @@ void TickSong(void);
 /* */
 void* getsfx(char* sfxname, int* len)
 {
-    unsigned char* sfx;
     unsigned char* paddedsfx;
     int i;
     int size;
+    int raw_samples;
     int paddedsize;
     char name[20];
     int sfxlump;
+    extern void** lumpcache;
 
     /* Get the sound data from the WAD, allocate lump */
     /*  in zone memory. */
@@ -202,25 +203,21 @@ void* getsfx(char* sfxname, int* len)
 
     size = W_LumpLength(sfxlump);
 
-    sfx = (unsigned char*)W_CacheLumpNum(sfxlump, PU_STATIC);
-
     /* Pads the sound effect out to the mixing buffer size. */
-    /* The original realloc would interfere with zone memory. */
-    paddedsize = ((size - 8 + (SAMPLECOUNT - 1)) / SAMPLECOUNT) * SAMPLECOUNT;
+    /* Read directly into paddedsfx so we don't leave a freed hole before each static block. */
+    raw_samples = size > 8 ? size - 8 : 0;
+    paddedsize = ((raw_samples + (SAMPLECOUNT - 1)) / SAMPLECOUNT) * SAMPLECOUNT;
 
     /* Allocate from zone memory. */
     paddedsfx = (unsigned char*)Z_Malloc(paddedsize + 8, PU_STATIC, 0);
-    /* ddt: (unsigned char *) realloc(sfx, paddedsize+8); */
-    /* This should interfere with zone memory handling, */
-    /*  which does not kick in in the soundserver. */
 
-    /* Now copy and pad. */
-    doom_memcpy(paddedsfx, sfx, size);
+    if (lumpcache && lumpcache[sfxlump])
+        doom_memcpy(paddedsfx, lumpcache[sfxlump], size);
+    else
+        W_ReadLump(sfxlump, paddedsfx);
+
     for (i = size; i < paddedsize + 8; i++)
         paddedsfx[i] = 128;
-
-    /* Remove the cached lump. */
-    Z_Free(sfx);
 
     /* Preserve padded length. */
     *len = paddedsize;

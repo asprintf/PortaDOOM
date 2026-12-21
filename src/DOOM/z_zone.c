@@ -95,6 +95,8 @@ void Z_Init(void)
     int size;
 
     mainzone = (memzone_t*)I_ZoneBase(&size);
+    if (!mainzone)
+        I_Error("Error: Z_Init: failed to allocate zone heap");
     mainzone->size = size;
 
     /* set the entire zone to one free block */

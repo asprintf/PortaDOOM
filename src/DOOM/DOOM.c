@@ -1095,8 +1095,8 @@ void doom_init(int argc, char** argv, int flags)
     if (!doom_free) doom_free = doom_free_noop;
     doom_vfs_ensure_defaults();
 
-    screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT);
-    final_screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);
+    screen_buffer = 0;
+    final_screen_buffer = 0;
     last_update_time = I_GetTime();
 
     myargc = argc;
@@ -1159,6 +1159,19 @@ const unsigned char* doom_get_framebuffer(int channels)
     extern doom_boolean automapactive;
     extern int crosshair;
 
+    if (channels != 1 && channels != 3 && channels != 4)
+        return 0;
+
+    if (!screens[0])
+        return 0;
+
+    if (!screen_buffer)
+    {
+        screen_buffer = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT);
+        if (!screen_buffer)
+            return 0;
+    }
+
     doom_memcpy(screen_buffer, screens[0], SCREENWIDTH * SCREENHEIGHT);
 
     /* Draw crosshair */
@@ -1187,7 +1200,15 @@ const unsigned char* doom_get_framebuffer(int channels)
     {
         return screen_buffer;
     }
-    else if (channels == 3)
+
+    if (!final_screen_buffer)
+    {
+        final_screen_buffer = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);
+        if (!final_screen_buffer)
+            return 0;
+    }
+
+    if (channels == 3)
     {
         for (i = 0, len = SCREENWIDTH * SCREENHEIGHT; i < len; ++i)
         {
@@ -1199,7 +1220,7 @@ const unsigned char* doom_get_framebuffer(int channels)
         }
         return final_screen_buffer;
     }
-    else if (channels == 4)
+    else
     {
         for (i = 0, len = SCREENWIDTH * SCREENHEIGHT; i < len; ++i)
         {
@@ -1211,10 +1232,6 @@ const unsigned char* doom_get_framebuffer(int channels)
             final_screen_buffer[k + 3] = 255;
         }
         return final_screen_buffer;
-    }
-    else
-    {
-        return 0;
     }
 }
 

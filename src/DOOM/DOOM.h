@@ -208,6 +208,7 @@ void doom_set_vfs(const doom_vfs_t* vfs);
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
 void doom_set_heap(void* buf, int size);
+void doom_set_zone_size(int bytes);
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
                       doom_read_fn read_fn,

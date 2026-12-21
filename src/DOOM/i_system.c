@@ -33,10 +33,17 @@
 
 
 int mb_used = 6 * (sizeof(void*) / 4);
+static int custom_zone_size = 0;
 ticcmd_t emptycmd;
 
 
 extern doom_boolean demorecording;
+
+
+void doom_set_zone_size(int bytes)
+{
+    custom_zone_size = bytes > 0 ? (bytes & ~15) : 0;
+}
 
 
 void I_Tactile(int on, int off, int total)
@@ -52,13 +59,13 @@ ticcmd_t* I_BaseTiccmd(void)
 
 int I_GetHeapSize(void)
 {
-    return mb_used * 1024 * 1024;
+    return custom_zone_size > 0 ? custom_zone_size : mb_used * 1024 * 1024;
 }
 
 
 byte* I_ZoneBase(int* size)
 {
-    *size = mb_used * 1024 * 1024;
+    *size = I_GetHeapSize();
     return (byte*)doom_malloc(*size);
 }
 
@@ -135,6 +142,8 @@ byte* I_AllocLow(int length)
     byte* mem;
 
     mem = (byte*)doom_malloc(length);
+    if (!mem)
+        I_Error("Error: I_AllocLow: out of memory");
     doom_memset(mem, 0, length);
     return mem;
 }
