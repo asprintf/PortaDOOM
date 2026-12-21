@@ -208,6 +208,7 @@ void doom_set_vfs(const doom_vfs_t* vfs);
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
 void doom_set_heap(void* buf, int size);
+void doom_set_zone_size(int bytes);
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
                       doom_read_fn read_fn,
@@ -8115,8 +8116,8 @@ void doom_init(int argc, char** argv, int flags)
     if (!doom_free) doom_free = doom_free_noop;
     doom_vfs_ensure_defaults();
 
-    screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT);
-    final_screen_buffer = doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);
+    screen_buffer = 0;
+    final_screen_buffer = 0;
     last_update_time = I_GetTime();
 
     myargc = argc;
@@ -8179,6 +8180,19 @@ const unsigned char* doom_get_framebuffer(int channels)
     extern doom_boolean automapactive;
     extern int crosshair;
 
+    if (channels != 1 && channels != 3 && channels != 4)
+        return 0;
+
+    if (!screens[0])
+        return 0;
+
+    if (!screen_buffer)
+    {
+        screen_buffer = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT);
+        if (!screen_buffer)
+            return 0;
+    }
+
     doom_memcpy(screen_buffer, screens[0], SCREENWIDTH * SCREENHEIGHT);
 
     /* Draw crosshair */
@@ -8207,7 +8221,15 @@ const unsigned char* doom_get_framebuffer(int channels)
     {
         return screen_buffer;
     }
-    else if (channels == 3)
+
+    if (!final_screen_buffer)
+    {
+        final_screen_buffer = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT * 4);
+        if (!final_screen_buffer)
+            return 0;
+    }
+
+    if (channels == 3)
     {
         for (i = 0, len = SCREENWIDTH * SCREENHEIGHT; i < len; ++i)
         {
@@ -8219,7 +8241,7 @@ const unsigned char* doom_get_framebuffer(int channels)
         }
         return final_screen_buffer;
     }
-    else if (channels == 4)
+    else
     {
         for (i = 0, len = SCREENWIDTH * SCREENHEIGHT; i < len; ++i)
         {
@@ -8231,10 +8253,6 @@ const unsigned char* doom_get_framebuffer(int channels)
             final_screen_buffer[k + 3] = 255;
         }
         return final_screen_buffer;
-    }
-    else
-    {
-        return 0;
     }
 }
 
@@ -15308,13 +15326,14 @@ void TickSong(void);
 /* */
 void* getsfx(char* sfxname, int* len)
 {
-    unsigned char* sfx;
     unsigned char* paddedsfx;
     int i;
     int size;
+    int raw_samples;
     int paddedsize;
     char name[20];
     int sfxlump;
+    extern void** lumpcache;
 
     /* Get the sound data from the WAD, allocate lump */
     /*  in zone memory. */
@@ -15338,25 +15357,21 @@ void* getsfx(char* sfxname, int* len)
 
     size = W_LumpLength(sfxlump);
 
-    sfx = (unsigned char*)W_CacheLumpNum(sfxlump, PU_STATIC);
-
     /* Pads the sound effect out to the mixing buffer size. */
-    /* The original realloc would interfere with zone memory. */
-    paddedsize = ((size - 8 + (SAMPLECOUNT - 1)) / SAMPLECOUNT) * SAMPLECOUNT;
+    /* Read directly into paddedsfx so we don't leave a freed hole before each static block. */
+    raw_samples = size > 8 ? size - 8 : 0;
+    paddedsize = ((raw_samples + (SAMPLECOUNT - 1)) / SAMPLECOUNT) * SAMPLECOUNT;
 
     /* Allocate from zone memory. */
     paddedsfx = (unsigned char*)Z_Malloc(paddedsize + 8, PU_STATIC, 0);
-    /* ddt: (unsigned char *) realloc(sfx, paddedsize+8); */
-    /* This should interfere with zone memory handling, */
-    /*  which does not kick in in the soundserver. */
 
-    /* Now copy and pad. */
-    doom_memcpy(paddedsfx, sfx, size);
+    if (lumpcache && lumpcache[sfxlump])
+        doom_memcpy(paddedsfx, lumpcache[sfxlump], size);
+    else
+        W_ReadLump(sfxlump, paddedsfx);
+
     for (i = size; i < paddedsize + 8; i++)
         paddedsfx[i] = 128;
-
-    /* Remove the cached lump. */
-    Z_Free(sfx);
 
     /* Preserve padded length. */
     *len = paddedsize;
@@ -16300,10 +16315,17 @@ unsigned long I_TickSong(void)
     return midi_event;
 }
 int mb_used = 6 * (sizeof(void*) / 4);
+static int custom_zone_size = 0;
 ticcmd_t emptycmd;
 
 
 extern doom_boolean demorecording;
+
+
+void doom_set_zone_size(int bytes)
+{
+    custom_zone_size = bytes > 0 ? (bytes & ~15) : 0;
+}
 
 
 void I_Tactile(int on, int off, int total)
@@ -16319,13 +16341,13 @@ ticcmd_t* I_BaseTiccmd(void)
 
 int I_GetHeapSize(void)
 {
-    return mb_used * 1024 * 1024;
+    return custom_zone_size > 0 ? custom_zone_size : mb_used * 1024 * 1024;
 }
 
 
 byte* I_ZoneBase(int* size)
 {
-    *size = mb_used * 1024 * 1024;
+    *size = I_GetHeapSize();
     return (byte*)doom_malloc(*size);
 }
 
@@ -16402,6 +16424,8 @@ byte* I_AllocLow(int length)
     byte* mem;
 
     mem = (byte*)doom_malloc(length);
+    if (!mem)
+        I_Error("Error: I_AllocLow: out of memory");
     doom_memset(mem, 0, length);
     return mem;
 }
@@ -16530,7 +16554,8 @@ void I_SetPalette(byte* palette)
 
 void I_InitGraphics(void)
 {
-    screens[0] = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT);
+    if (!screens[0])
+        screens[0] = (unsigned char*)doom_malloc(SCREENWIDTH * SCREENHEIGHT);
 }
 char* sprnames[NUMSPRITES + 1] = {
     "TROO","SHTG","PUNG","PISG","PISF","SHTF","SHT2","CHGG","CHGF","MISG",
@@ -32375,7 +32400,7 @@ void P_ArchivePlayers(void)
 {
     int i;
     int j;
-    player_t* dest;
+    player_t tmp;
 
     for (i = 0; i < MAXPLAYERS; i++)
     {
@@ -32384,17 +32409,17 @@ void P_ArchivePlayers(void)
 
         PADSAVEP();
 
-        dest = (player_t*)save_p;
-        doom_memcpy(dest, &players[i], sizeof(player_t));
-        save_p += sizeof(player_t);
+        doom_memcpy(&tmp, &players[i], sizeof(player_t));
         for (j = 0; j < NUMPSPRITES; j++)
         {
-            if (dest->psprites[j].state)
+            if (tmp.psprites[j].state)
             {
-                dest->psprites[j].state
-                    = (state_t*)(dest->psprites[j].state - states);
+                tmp.psprites[j].state
+                    = (state_t*)(tmp.psprites[j].state - states);
             }
         }
+        doom_memcpy(save_p, &tmp, sizeof(player_t));
+        save_p += sizeof(player_t);
     }
 }
 
@@ -32553,7 +32578,7 @@ typedef enum
 void P_ArchiveThinkers(void)
 {
     thinker_t* th;
-    mobj_t* mobj;
+    mobj_t mobj;
 
     /* save off the current thinkers */
     for (th = thinkercap.next; th != &thinkercap; th = th->next)
@@ -32562,13 +32587,13 @@ void P_ArchiveThinkers(void)
         {
             *save_p++ = tc_mobj;
             PADSAVEP();
-            mobj = (mobj_t*)save_p;
-            doom_memcpy(mobj, th, sizeof(*mobj));
-            save_p += sizeof(*mobj);
-            mobj->state = (state_t*)(mobj->state - states);
+            doom_memcpy(&mobj, th, sizeof(mobj));
+            mobj.state = (state_t*)(mobj.state - states);
 
-            if (mobj->player)
-                mobj->player = (player_t*)((mobj->player - players) + 1);
+            if (mobj.player)
+                mobj.player = (player_t*)((mobj.player - players) + 1);
+            doom_memcpy(save_p, &mobj, sizeof(mobj));
+            save_p += sizeof(mobj);
             continue;
         }
 
@@ -32678,13 +32703,13 @@ enum
 void P_ArchiveSpecials(void)
 {
     thinker_t* th;
-    ceiling_t* ceiling;
-    vldoor_t* door;
-    floormove_t* floor;
-    plat_t* plat;
-    lightflash_t* flash;
-    strobe_t* strobe;
-    glow_t* glow;
+    ceiling_t ceiling;
+    vldoor_t door;
+    floormove_t floor;
+    plat_t plat;
+    lightflash_t flash;
+    strobe_t strobe;
+    glow_t glow;
     int i;
 
     /* save off the current thinkers */
@@ -32700,10 +32725,10 @@ void P_ArchiveSpecials(void)
             {
                 *save_p++ = tc_ceiling;
                 PADSAVEP();
-                ceiling = (ceiling_t*)save_p;
-                doom_memcpy(ceiling, th, sizeof(*ceiling));
-                save_p += sizeof(*ceiling);
-                ceiling->sector = (sector_t*)(ceiling->sector - sectors);
+                doom_memcpy(&ceiling, th, sizeof(ceiling));
+                ceiling.sector = (sector_t*)(ceiling.sector - sectors);
+                doom_memcpy(save_p, &ceiling, sizeof(ceiling));
+                save_p += sizeof(ceiling);
             }
             continue;
         }
@@ -32712,10 +32737,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_ceiling;
             PADSAVEP();
-            ceiling = (ceiling_t*)save_p;
-            doom_memcpy(ceiling, th, sizeof(*ceiling));
-            save_p += sizeof(*ceiling);
-            ceiling->sector = (sector_t*)(ceiling->sector - sectors);
+            doom_memcpy(&ceiling, th, sizeof(ceiling));
+            ceiling.sector = (sector_t*)(ceiling.sector - sectors);
+            doom_memcpy(save_p, &ceiling, sizeof(ceiling));
+            save_p += sizeof(ceiling);
             continue;
         }
 
@@ -32723,10 +32748,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_door;
             PADSAVEP();
-            door = (vldoor_t*)save_p;
-            doom_memcpy(door, th, sizeof(*door));
-            save_p += sizeof(*door);
-            door->sector = (sector_t*)(door->sector - sectors);
+            doom_memcpy(&door, th, sizeof(door));
+            door.sector = (sector_t*)(door.sector - sectors);
+            doom_memcpy(save_p, &door, sizeof(door));
+            save_p += sizeof(door);
             continue;
         }
 
@@ -32734,10 +32759,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_floor;
             PADSAVEP();
-            floor = (floormove_t*)save_p;
-            doom_memcpy(floor, th, sizeof(*floor));
-            save_p += sizeof(*floor);
-            floor->sector = (sector_t*)(floor->sector - sectors);
+            doom_memcpy(&floor, th, sizeof(floor));
+            floor.sector = (sector_t*)(floor.sector - sectors);
+            doom_memcpy(save_p, &floor, sizeof(floor));
+            save_p += sizeof(floor);
             continue;
         }
 
@@ -32745,10 +32770,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_plat;
             PADSAVEP();
-            plat = (plat_t*)save_p;
-            doom_memcpy(plat, th, sizeof(*plat));
-            save_p += sizeof(*plat);
-            plat->sector = (sector_t*)(plat->sector - sectors);
+            doom_memcpy(&plat, th, sizeof(plat));
+            plat.sector = (sector_t*)(plat.sector - sectors);
+            doom_memcpy(save_p, &plat, sizeof(plat));
+            save_p += sizeof(plat);
             continue;
         }
 
@@ -32756,10 +32781,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_flash;
             PADSAVEP();
-            flash = (lightflash_t*)save_p;
-            doom_memcpy(flash, th, sizeof(*flash));
-            save_p += sizeof(*flash);
-            flash->sector = (sector_t*)(flash->sector - sectors);
+            doom_memcpy(&flash, th, sizeof(flash));
+            flash.sector = (sector_t*)(flash.sector - sectors);
+            doom_memcpy(save_p, &flash, sizeof(flash));
+            save_p += sizeof(flash);
             continue;
         }
 
@@ -32767,10 +32792,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_strobe;
             PADSAVEP();
-            strobe = (strobe_t*)save_p;
-            doom_memcpy(strobe, th, sizeof(*strobe));
-            save_p += sizeof(*strobe);
-            strobe->sector = (sector_t*)(strobe->sector - sectors);
+            doom_memcpy(&strobe, th, sizeof(strobe));
+            strobe.sector = (sector_t*)(strobe.sector - sectors);
+            doom_memcpy(save_p, &strobe, sizeof(strobe));
+            save_p += sizeof(strobe);
             continue;
         }
 
@@ -32778,10 +32803,10 @@ void P_ArchiveSpecials(void)
         {
             *save_p++ = tc_glow;
             PADSAVEP();
-            glow = (glow_t*)save_p;
-            doom_memcpy(glow, th, sizeof(*glow));
-            save_p += sizeof(*glow);
-            glow->sector = (sector_t*)(glow->sector - sectors);
+            doom_memcpy(&glow, th, sizeof(glow));
+            glow.sector = (sector_t*)(glow.sector - sectors);
+            doom_memcpy(save_p, &glow, sizeof(glow));
+            save_p += sizeof(glow);
             continue;
         }
     }
@@ -48089,6 +48114,8 @@ void Z_Init(void)
     int size;
 
     mainzone = (memzone_t*)I_ZoneBase(&size);
+    if (!mainzone)
+        I_Error("Error: Z_Init: failed to allocate zone heap");
     mainzone->size = size;
 
     /* set the entire zone to one free block */

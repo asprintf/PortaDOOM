@@ -100,6 +100,7 @@ If your microwave doesn't have these headers, you can override their default imp
 void doom_set_print(doom_print_fn print_fn);
 void doom_set_malloc(doom_malloc_fn malloc_fn, doom_free_fn free_fn);
 void doom_set_heap(void* buf, int size);
+void doom_set_zone_size(int bytes);
 void doom_set_vfs(const doom_vfs_t* vfs);
 void doom_set_file_io(doom_open_fn open_fn,
                       doom_close_fn close_fn,
@@ -115,7 +116,7 @@ void doom_set_getenv(doom_getenv_fn getenv_fn);
 
 ### Freestanding / Zero-Libc Integration
 - **Zero-libc builds:** In single-header mode (`PureDOOM.h`), omit all `DOOM_IMPLEMENT_*` macros and do not call `doom_os_init()`. In multi-file builds, link only `libdoom.a` (without `src/os/`). Only the freestanding C89 headers `<stdarg.h>` and `<stddef.h>` are required.
-- **Required init order:** Call `doom_set_heap(buf, size)` (16 MB covers 64-bit zone memory + buffers; 6 MB zone on 32-bit, 12 MB on 64-bit) or `doom_set_malloc()` **before** `doom_init()`. `doom_open()` allocates `file_struct_size` bytes using `doom_malloc`, so file I/O and `doom_set_vfs()` rely on an active allocator before `doom_init()` runs.
+- **Required init order:** Call `doom_set_heap(buf, size)` (or `doom_set_malloc()`) and optionally `doom_set_zone_size(bytes)` **before** `doom_init()`. Default zone size is 6 MB on 32-bit and 12 MB on 64-bit, though 1.75–2 MB zone (~2.5–3 MB total heap with 8-bit framebuffer) suffices for shareware DOOM. `doom_open()` allocates `file_struct_size` bytes using `doom_malloc`, so file I/O and `doom_set_vfs()` rely on an active allocator before `doom_init()` runs.
 - **Custom VFS contract:** Set `doom_vfs_t.file_struct_size >= (int)sizeof(doom_file_t)`, populate `open` (and optionally `gettime`, `print`, `getenv`, `exit`), and have `open` assign `out_file->ops` and return `0` on success. Without a custom `DOOMWADDIR` from `getenv`, Doom searches `"./doom1.wad"` (or `"./doom2.wad"`, etc.). `read`/`write` take explicit byte `offset`s and `size` returns total file length in bytes. See [examples/VFS/vfs_example.c](examples/VFS/vfs_example.c) for a working zero-OS, in-memory WAD example.
 
 ## Video
