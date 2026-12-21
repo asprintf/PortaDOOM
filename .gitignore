@@ -11,4 +11,5 @@ references/
 pd_tests
 pd_tests_single
 pd_vfs_example
+pd_stability_tests
 qemu_*.core

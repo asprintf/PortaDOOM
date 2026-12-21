@@ -86,7 +86,7 @@ OS_OBJS = \
 	src/os/doom_libc.o \
 	src/os/doom_posix.o
 
-all: libdoom.a pd_tests pd_tests_single pd_vfs_example
+all: libdoom.a pd_tests pd_tests_single pd_vfs_example pd_stability_tests
 
 libdoom.a: $(DOOM_OBJS)
 	$(AR) $(ARFLAGS) libdoom.a $(DOOM_OBJS)
@@ -103,12 +103,18 @@ pd_tests_single: examples/Tests/tests.c PureDOOM.h
 pd_vfs_example: examples/VFS/vfs_example.c libdoom.a
 	$(CC) $(C89_FLAGS) -O2 -DDOOM_FAST_TICK -Isrc examples/VFS/vfs_example.c libdoom.a $(LDFLAGS) -o pd_vfs_example
 
-test: pd_tests pd_tests_single pd_vfs_example
+pd_stability_tests: examples/Tests/stability_tests.c libdoom.a
+	$(CC) $(C89_FLAGS) -O2 -DDOOM_FAST_TICK -Isrc examples/Tests/stability_tests.c libdoom.a $(LDFLAGS) -o pd_stability_tests
+
+test: pd_tests pd_tests_single pd_vfs_example pd_stability_tests
 	./pd_tests
 	./pd_tests -static-heap
 	./pd_tests_single
 	./pd_tests_single -static-heap
 	./pd_vfs_example
+	./pd_stability_tests demo-lowmem
+	./pd_stability_tests gameplay-vfs
+	./pd_stability_tests oom-guard
 
 clean:
-	$(RM) $(DOOM_OBJS) $(OS_OBJS) examples/Tests/tests.o libdoom.a pd_tests pd_tests_single pd_vfs_example
+	$(RM) $(DOOM_OBJS) $(OS_OBJS) examples/Tests/tests.o libdoom.a pd_tests pd_tests_single pd_vfs_example pd_stability_tests
