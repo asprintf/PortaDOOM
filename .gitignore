@@ -10,4 +10,5 @@ references/
 *.a
 pd_tests
 pd_tests_single
+pd_vfs_example
 qemu_*.core
