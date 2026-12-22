@@ -1288,16 +1288,12 @@ void doom_button_up(doom_button_t button)
     button_states[button] = 0;
 
     event.type = ev_mouse;
+    /* data1 is the full held-button mask; button_states[button] is
+     * already cleared above, so this sends remaining buttons held. */
     event.data1 =
         (button_states[0]) |
         (button_states[1] ? 2 : 0) |
         (button_states[2] ? 4 : 0);
-
-    event.data1 =
-        event.data1
-        ^ (button_states[0] ? 1 : 0)
-        ^ (button_states[1] ? 2 : 0)
-        ^ (button_states[2] ? 4 : 0);
 
     event.data2 = event.data3 = 0;
     D_PostEvent(&event);
